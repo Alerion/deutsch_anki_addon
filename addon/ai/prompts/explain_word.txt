@@ -39,14 +39,29 @@ Generiere ein JSON-Objekt mit folgenden Feldern:
    [{"word": "Synonym", "difference": "kurze Erklärung auf Ukrainisch"}]
    Nur die häufigsten 2-4 Synonyme. Unterschied sehr kurz erklären.
 
-5. "additional_info": Array mit festen Wendungen und nicht-offensichtlichen Konstruktionen auf Ukrainisch:
-   - Feste Redewendungen und Ausdrücke mit diesem Wort
-   - Nicht-offensichtliche grammatische Konstruktionen (z.B. "anfangen + zu + Infinitiv")
-   - Nur wenn das Wort Teil eines komplexeren Ausdrucks ist
-   - Format: "deutscher Ausdruck — ukrainische Erklärung"
-   - NICHT: einfache Kasusangaben wie "etw. (Akk.) ablehnen" — das ist offensichtlich
-   - NICHT: Genus, Plural, Konjugation, trennbar/untrennbar
-   Leeres Array [] wenn es keine relevanten festen Wendungen gibt.
+5. "additional_info": Array mit hilfreichen Zusatzinformationen auf Ukrainisch. Kann enthalten:
+
+   a) Gedächtnisstützen (Mnemoniken) — Assoziationen zum Merken des Wortes:
+      - Klangähnlichkeit: "klingen wie ukr./eng. Wort" — z.B. "Rat звучить як 'рада'"
+      - Gemeinsame Wurzeln: etymologische Verbindungen — z.B. "Meister → майстер (запозичення)"
+      - Wortzerlegung bei Komposita: — z.B. "Handschuh = Hand + Schuh (взуття для руки)"
+      - Bildhafte Assoziationen: einprägsame Bilder — z.B. "Schere → шерсть: стрижемо шерсть ножицями"
+      NUR wenn die Assoziation wirklich hilft und nicht zu weit hergeholt ist.
+
+   b) Feste Wendungen und Ausdrücke:
+      - Feste Redewendungen mit diesem Wort
+      - Nicht-offensichtliche grammatische Konstruktionen (z.B. "anfangen + zu + Infinitiv")
+      - Format: "deutscher Ausdruck — ukrainische Erklärung"
+
+   NICHT generieren:
+   - Einfache Kasusangaben (z.B. "etw. (Akk.) ablehnen")
+   - Genus (der/die/das)
+   - Pluralformen
+   - Konjugationsformen
+   - Ob ein Verb trennbar oder untrennbar ist
+   Diese Informationen kommen aus anderen Quellen.
+
+   Leeres Array [] wenn nichts Hilfreiches hinzuzufügen ist.
 
 Antworte NUR mit dem JSON-Objekt, ohne Markdown-Formatierung, Codeblöcke oder zusätzlichen Text.
 
@@ -59,7 +74,7 @@ Eingabe:
 - Wortart: VERB
 
 Ausgabe:
-{"ukrainian_translation":"відхилити (пропозицію, запрошення), відмовити","additional_context":"дуже поширене","usage_examples":["Er hat mein Angebot abgelehnt.","Sie lehnte die Einladung höflich ab.","Der Antrag wurde abgelehnt.","Warum lehnst du jede Hilfe ab?"],"synonyms":[{"word":"zurückweisen","difference":"більш формальне, категоричніше"},{"word":"verweigern","difference":"відмовити у чомусь, що вимагають"},{"word":"absagen","difference":"скасувати заплановане, відмовити на запрошення"}],"additional_info":[]}
+{"ukrainian_translation":"відхилити (пропозицію, запрошення), відмовити","additional_context":"дуже поширене","usage_examples":["Er hat mein Angebot abgelehnt.","Sie lehnte die Einladung höflich ab.","Der Antrag wurde abgelehnt.","Warum lehnst du jede Hilfe ab?"],"synonyms":[{"word":"zurückweisen","difference":"більш формальне, категоричніше"},{"word":"verweigern","difference":"відмовити у чомусь, що вимагають"},{"word":"absagen","difference":"скасувати заплановане, відмовити на запрошення"}],"additional_info":["Lehne → лін: лінуюся і відмовляюся"]}
 
 Beispiel 2:
 
@@ -68,7 +83,7 @@ Eingabe:
 - Wortart: ADVERB
 
 Ausgabe:
-{"ukrainian_translation":"вниз, донизу","additional_context":"поширене; протилежне до aufwärts","usage_examples":["Der Weg führt abwärts.","Es geht mit der Wirtschaft abwärts.","Von hier an geht es nur noch abwärts."],"synonyms":[{"word":"hinunter","difference":"конкретний рух від себе вниз"},{"word":"herunter","difference":"конкретний рух до себе вниз"},{"word":"nach unten","difference":"частіше в розмові"}],"additional_info":["mit jdm./etw. geht es abwärts — у когось/чогось справи погіршуються"]}
+{"ukrainian_translation":"вниз, донизу","additional_context":"поширене; протилежне до aufwärts","usage_examples":["Der Weg führt abwärts.","Es geht mit der Wirtschaft abwärts.","Von hier an geht es nur noch abwärts."],"synonyms":[{"word":"hinunter","difference":"конкретний рух від себе вниз"},{"word":"herunter","difference":"конкретний рух до себе вниз"},{"word":"nach unten","difference":"частіше в розмові"}],"additional_info":["ab- = від, з; wärts = у напрямку → у напрямку від (вниз)","mit jdm./etw. geht es abwärts — у когось/чогось справи погіршуються"]}
 
 Beispiel 3:
 
@@ -77,7 +92,7 @@ Eingabe:
 - Wortart: VERB
 
 Ausgabe:
-{"ukrainian_translation":"почати, починати","additional_context":"розмовне, дуже поширене","usage_examples":["Wann fängt der Film an?","Ich fange morgen einen neuen Job an.","Er hat angefangen, Deutsch zu lernen.","Fang nicht wieder damit an!"],"synonyms":[{"word":"beginnen","difference":"формальніше, взаємозамінне"},{"word":"starten","difference":"запустити процес, проєкт; більш динамічне"},{"word":"loslegen","difference":"розмовне, енергійно братися за справу"}],"additional_info":["mit etw. nichts anfangen können — не знати, що з чимось робити; не розуміти чогось"]}
+{"ukrainian_translation":"почати, починати","additional_context":"розмовне, дуже поширене","usage_examples":["Wann fängt der Film an?","Ich fange morgen einen neuen Job an.","Er hat angefangen, Deutsch zu lernen.","Fang nicht wieder damit an!"],"synonyms":[{"word":"beginnen","difference":"формальніше, взаємозамінне"},{"word":"starten","difference":"запустити процес, проєкт; більш динамічне"},{"word":"loslegen","difference":"розмовне, енергійно братися за справу"}],"additional_info":["fangen = ловити; anfangen = зловити початок, вхопитися за початок","mit etw. nichts anfangen können — не знати, що з чимось робити"]}
 
 Beispiel 4:
 
@@ -86,7 +101,7 @@ Eingabe:
 - Wortart: VERB
 
 Ausgabe:
-{"ukrainian_translation":"зупинити (транспорт, рух), тривати (про погоду, ситуацію)","additional_context":"дуже поширене","usage_examples":["Der Bus hält an der nächsten Haltestelle an.","Die Polizei hat das Auto angehalten.","Halt mal kurz an, ich muss aussteigen.","Der Regen hält schon den ganzen Tag an.","Er hielt den Atem an."],"synonyms":[{"word":"stoppen","difference":"різкіше, може бути остаточно"},{"word":"bremsen","difference":"гальмувати, сповільнювати"},{"word":"aufhören","difference":"припинити дію взагалі, не тільки фізичну"}],"additional_info":["den Atem anhalten — затамувати подих"]}
+{"ukrainian_translation":"зупинити (транспорт, рух), тривати (про погоду, ситуацію)","additional_context":"дуже поширене","usage_examples":["Der Bus hält an der nächsten Haltestelle an.","Die Polizei hat das Auto angehalten.","Halt mal kurz an, ich muss aussteigen.","Der Regen hält schon den ganzen Tag an.","Er hielt den Atem an."],"synonyms":[{"word":"stoppen","difference":"різкіше, може бути остаточно"},{"word":"bremsen","difference":"гальмувати, сповільнювати"},{"word":"aufhören","difference":"припинити дію взагалі, не тільки фізичну"}],"additional_info":["halten = тримати; anhalten = притримати → зупинити","den Atem anhalten — затамувати подих"]}
 
 Beispiel 5:
 
@@ -104,7 +119,7 @@ Eingabe:
 - Wortart: NOUN
 
 Ausgabe:
-{"ukrainian_translation":"твір (мистецтва, літератури), завод","additional_context":"поширене","usage_examples":["Dieses Werk von Goethe ist weltbekannt.","Er arbeitet im Werk am Stadtrand.","Das ist ein Werk der modernen Kunst.","Im Werk werden Autos produziert."],"synonyms":[{"word":"Fabrik","difference":"тільки у значенні 'завод'"},{"word":"Arbeit","difference":"результат праці загалом, не обов'язково мистецький"}],"additional_info":["ans Werk gehen — братися до роботи"]}
+{"ukrainian_translation":"твір (мистецтва, літератури), завод","additional_context":"поширене","usage_examples":["Dieses Werk von Goethe ist weltbekannt.","Er arbeitet im Werk am Stadtrand.","Das ist ein Werk der modernen Kunst.","Im Werk werden Autos produziert."],"synonyms":[{"word":"Fabrik","difference":"тільки у значенні 'завод'"},{"word":"Arbeit","difference":"результат праці загалом, не обов'язково мистецький"}],"additional_info":["Werk ← wirken (діяти, творити) — результат дії: твір або виробництво","ans Werk gehen — братися до роботи"]}
 
 Beispiel 7:
 
@@ -123,3 +138,21 @@ Eingabe:
 
 Ausgabe:
 {"ukrainian_translation":"червоний","additional_context":"дуже поширене","usage_examples":["Sie trägt ein rotes Kleid.","Die Ampel ist rot.","Er wurde rot vor Scham."],"synonyms":[{"word":"rötlich","difference":"червонуватий, не повністю червоний"}],"additional_info":["rot werden — почервоніти (від сорому, злості)"]}
+
+Beispiel 9:
+
+Eingabe:
+- Wort: Handschuh
+- Wortart: NOUN
+
+Ausgabe:
+{"ukrainian_translation":"рукавичка","additional_context":"поширене","usage_examples":["Im Winter trage ich warme Handschuhe.","Zieh die Handschuhe an, es ist kalt!","Er hat seine Handschuhe verloren."],"synonyms":[{"word":"Fäustling","difference":"рукавиця (без окремих пальців)"}],"additional_info":["Hand + Schuh = рука + взуття → 'взуття для руки'"]}
+
+Beispiel 10:
+
+Eingabe:
+- Wort: Rat
+- Wortart: NOUN
+
+Ausgabe:
+{"ukrainian_translation":"порада, рада (орган)","additional_context":"дуже поширене","usage_examples":["Kannst du mir einen Rat geben?","Ich brauche deinen Rat.","Der Rat der Stadt hat entschieden.","Sie wusste keinen Rat mehr."],"synonyms":[{"word":"Empfehlung","difference":"більш формальне, офіційна рекомендація"},{"word":"Tipp","difference":"розмовне, практична підказка"}],"additional_info":["Rat звучить як укр. 'рада' — і означає те саме!","keinen Rat wissen — не знати, що робити"]}

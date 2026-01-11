@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import requests
 
-from .enums import Gender, SpeachPart
+from .enums import Gender, SpeechPart
 
 
 @dataclass
@@ -134,23 +134,23 @@ SPEECH_PART_RE = re.compile(
 KEIN_SINGULAR = "{{kSg.}}"
 
 
-def get_speach_part_from_wikitext(wikitext: str) -> SpeachPart | None:
+def get_speach_part_from_wikitext(wikitext: str) -> SpeechPart | None:
     matches = list(SPEECH_PART_RE.finditer(wikitext))
     if not matches:
         return None
     speech_part_match = matches[0].group("part")
     if speech_part_match == "Substantiv":
         if KEIN_SINGULAR in wikitext:
-            return SpeachPart.PLURAL
-        return SpeachPart.NOUN
+            return SpeechPart.PLURAL
+        return SpeechPart.NOUN
     if speech_part_match == "Verb":
-        return SpeachPart.VERB
+        return SpeechPart.VERB
     if speech_part_match == "Adjektiv":
-        return SpeachPart.ADJECTIVE
+        return SpeechPart.ADJECTIVE
     if speech_part_match == "Lokaladverb":
-        return SpeachPart.ADVERB
+        return SpeechPart.ADVERB
     if speech_part_match == "Personalpronomen":
-        return SpeachPart.PRONOUN
+        return SpeechPart.PRONOUN
     return None
 
 

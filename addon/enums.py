@@ -1,7 +1,7 @@
 from enum import Enum
 
 
-class SpeachPart(str, Enum):
+class SpeechPart(str, Enum):
     NOUN = "NOUN"
     VERB = "VERB"
     ADJECTIVE = "ADJECTIVE"

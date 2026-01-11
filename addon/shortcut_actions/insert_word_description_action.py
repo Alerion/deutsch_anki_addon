@@ -9,11 +9,12 @@ from ..ai.explain_word import ExplainWordResponse, explain_word_with_ai
 from ..card_html import (
     GENDER_TO_ARTICLE,
     GENDER_TO_TEXT,
-    SPEACH_PART_TO_TEXT,
+    SPEECH_PART_TO_TEXT,
     bold,
+    get_speech_part_from_text,
     italic,
 )
-from ..enums import SpeachPart
+from ..enums import SpeechPart
 
 
 def insert_word_description(editor: aqt.editor.Editor) -> None:
@@ -49,22 +50,22 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
         return
 
     # Set speech part into Info.
-    speech_part = wiktionary.get_speach_part_from_wikitext(wikitext)
-    if speech_part in SPEACH_PART_TO_TEXT:
-        editor.note["Info"] = SPEACH_PART_TO_TEXT[speech_part]
+    speech_part = get_speech_part_from_text(editor.note["Info"])
+    if not speech_part:
+        speech_part = wiktionary.get_speach_part_from_wikitext(wikitext)
+        if speech_part in SPEECH_PART_TO_TEXT:
+            editor.note["Info"] = SPEECH_PART_TO_TEXT[speech_part]
 
     editor.note["Front"] = ""
     editor.note["Example"] = ""
-
     explain_word_with_ai_response: ExplainWordResponse = explain_word_with_ai(word, speech_part)
 
     # Add translation.
-    if not editor.note["Back"].strip():
-        editor.note["Back"] = _generate_back(explain_word_with_ai_response)
+    editor.note["Back"] = _generate_back(explain_word_with_ai_response)
 
     # NOUN
     article_text = ""
-    if speech_part == SpeachPart.NOUN:
+    if speech_part == SpeechPart.NOUN:
         # Set article.
         gender = wiktionary.get_gender_from_wikitext(wikitext)
         if gender:
@@ -81,7 +82,7 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
             f'&nbsp;<span class="genitive-value">{genitive}</span>'
         )
 
-    if speech_part == SpeachPart.VERB:
+    if speech_part == SpeechPart.VERB:
         # Add word forms.
         prateritum = wiktionary.get_prateritum_from_wikitext(wikitext)
         partizip2 = wiktionary.get_partizip2_from_wikitext(wikitext)
@@ -101,9 +102,9 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
             )
 
     if explain_word_with_ai_response.additional_context:
-        editor.note["Example"] += (
-            f"<br><br>{italic(explain_word_with_ai_response.additional_context)}"
-        )
+        if editor.note["Example"]:
+            editor.note["Example"] += "<br><br>"
+        editor.note["Example"] += italic(explain_word_with_ai_response.additional_context)
 
     # Add examples.
     editor.note["Example"] += '<ul class="examples">'

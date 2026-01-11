@@ -4,7 +4,7 @@ from aqt import mw
 from google import genai
 from pydantic import BaseModel, Field
 
-from ..enums import SpeachPart
+from ..enums import SpeechPart
 from .prompt_utils import load_prompt_template_from_file, replace_promt_placeholder
 
 GOOGLE_MODEL = "gemini-2.5-flash"
@@ -29,7 +29,7 @@ class ExplainWordResponse(BaseModel):
     )
 
 
-def explain_word_with_ai(word: str, part_of_speech: SpeachPart | None) -> ExplainWordResponse:
+def explain_word_with_ai(word: str, part_of_speech: SpeechPart | None) -> ExplainWordResponse:
     explain_word_prompt_template = get_explain_word_prompt()
     explain_word_prompt_params = {
         "word": word,
