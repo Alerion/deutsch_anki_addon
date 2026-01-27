@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from ..enums import SpeechPart
 from .prompt_utils import load_prompt_template_from_file, replace_promt_placeholder
 
-GOOGLE_MODEL = "gemini-2.5-flash"
+GOOGLE_MODEL = "gemini-3-flash-preview"
 
 
 class Synonym(BaseModel):
