@@ -29,6 +29,23 @@ class ExplainWordResponse(BaseModel):
     )
 
 
+def explain_phrase_with_ai(phrase: str) -> ExplainWordResponse:
+    explain_phrase_prompt_template = get_explain_phrase_prompt()
+    explain_phrase_prompt = explain_phrase_prompt_template % {"phrase": phrase}
+
+    response = get_genai_client().models.generate_content(
+        model=GOOGLE_MODEL,
+        config=genai.types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_json_schema=ExplainWordResponse.model_json_schema(),
+            temperature=0.7,
+        ),
+        contents=explain_phrase_prompt,
+    )
+
+    return ExplainWordResponse.model_validate_json(response.text or "")
+
+
 def explain_word_with_ai(word: str, part_of_speech: SpeechPart | None) -> ExplainWordResponse:
     explain_word_prompt_template = get_explain_word_prompt()
     explain_word_prompt_params = {
@@ -54,6 +71,11 @@ def explain_word_with_ai(word: str, part_of_speech: SpeechPart | None) -> Explai
 @cache
 def get_explain_word_prompt() -> str:
     return replace_promt_placeholder(load_prompt_template_from_file("explain_word.txt"))
+
+
+@cache
+def get_explain_phrase_prompt() -> str:
+    return replace_promt_placeholder(load_prompt_template_from_file("explain_phrase.txt"))
 
 
 @cache

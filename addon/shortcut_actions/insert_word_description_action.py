@@ -4,10 +4,9 @@ import time
 import aqt.editor
 from aqt import mw
 from aqt.utils import showInfo
-from httpx import get
 
 from .. import wiktionary
-from ..ai.explain_word import ExplainWordResponse, explain_word_with_ai
+from ..ai.explain_word import ExplainWordResponse, explain_phrase_with_ai, explain_word_with_ai
 from ..card_html import (
     GENDER_TO_ARTICLE,
     GENDER_TO_TEXT,
@@ -35,12 +34,43 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
         showInfo("Clipboard is not available")
         return
 
-    word = clipboard.text().strip()
-    word_to_translate = word
+    text = clipboard.text().strip()
 
-    if not word:
+    if not text:
         showInfo("No word found in clipboard")
         return
+
+    is_phrase = len(text.split()) > 1
+
+    if is_phrase:
+        _insert_phrase_description(editor, text)
+    else:
+        _insert_word_description(editor, text, clipboard)
+
+    print(f"Total time: {time.time() - start_time:.2f} seconds")
+
+
+def _insert_phrase_description(editor: aqt.editor.Editor, phrase: str) -> None:
+    editor.note["Front"] = ""
+    editor.note["Example"] = ""
+
+    ai_response: ExplainWordResponse = explain_phrase_with_ai(phrase)
+
+    # Add translation.
+    editor.note["Back"] = _generate_back(ai_response)
+
+    # Build Example field.
+    _append_ai_details(editor, ai_response)
+
+    editor.set_note(editor.note)
+
+    # Insert phrase
+    html = f"<h2>{phrase}</h2>"
+    editor.web.eval(f"setFormat('insertHTML', '{html}')")
+
+
+def _insert_word_description(editor: aqt.editor.Editor, word: str, clipboard: object) -> None:
+    word_to_translate = word
 
     page = wiktionary.find_word_page(word)
     if not page:
@@ -61,10 +91,10 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
 
     editor.note["Front"] = ""
     editor.note["Example"] = ""
-    explain_word_with_ai_response: ExplainWordResponse = explain_word_with_ai(word, speech_part)
+    ai_response: ExplainWordResponse = explain_word_with_ai(word, speech_part)
 
     # Add translation.
-    editor.note["Back"] = _generate_back(explain_word_with_ai_response)
+    editor.note["Back"] = _generate_back(ai_response)
 
     # NOUN
     article_text = ""
@@ -104,37 +134,7 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
                 f'&nbsp;<span class="hilfsverb-value">{help_verb}</span>'
             )
 
-    if explain_word_with_ai_response.additional_context:
-        if editor.note["Example"]:
-            editor.note["Example"] += "<br><br>"
-        editor.note["Example"] += italic(explain_word_with_ai_response.additional_context)
-
-    # Add examples.
-    editor.note["Example"] += '<ul class="examples">'
-    for usage_example in explain_word_with_ai_response.usage_examples:
-        editor.note["Example"] += f"<li>{usage_example}</li>"
-    editor.note["Example"] += "</ul>"
-
-    # Add synonyms.
-    if explain_word_with_ai_response.synonyms:
-        editor.note["Example"] += (
-            '<span class="synonyms-label">Синоніми:</span><ul class="synonyms-list">'
-        )
-        for synonym in explain_word_with_ai_response.synonyms:
-            editor.note["Example"] += (
-                f"<li>{bold(synonym.word)} - {italic(synonym.difference)}</li>"
-            )
-        editor.note["Example"] += "</ul>"
-
-    # Add additional info.
-    if explain_word_with_ai_response.additional_info:
-        editor.note["Example"] += (
-            '<span class="additional-info-label">Додаткова інформація:</span>'
-            '<ul class="additional-info-list">'
-        )
-        for info in explain_word_with_ai_response.additional_info:
-            editor.note["Example"] += f"<li>{info}</li>"
-        editor.note["Example"] += "</ul>"
+    _append_ai_details(editor, ai_response)
 
     # Add Wiktionary URL.
     editor.note["Example"] += f'<a href="{page.full_url}">{page.full_url}</a>'
@@ -159,11 +159,39 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
     else:
         showInfo(f"Audio file was not found for: {word}")
 
-    print(f"Total time: {time.time() - start_time:.2f} seconds")
-    # Get selected text.
-    # def callback(*args, **kwargs):
-    #     print(args, kwargs)
-    # editor.web.evalWithCallback("window.getSelection().toString()", callback)
+
+def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainWordResponse) -> None:
+    if ai_response.additional_context:
+        if editor.note["Example"]:
+            editor.note["Example"] += "<br><br>"
+        editor.note["Example"] += italic(ai_response.additional_context)
+
+    # Add examples.
+    editor.note["Example"] += '<ul class="examples">'
+    for usage_example in ai_response.usage_examples:
+        editor.note["Example"] += f"<li>{usage_example}</li>"
+    editor.note["Example"] += "</ul>"
+
+    # Add synonyms.
+    if ai_response.synonyms:
+        editor.note["Example"] += (
+            '<span class="synonyms-label">Синоніми:</span><ul class="synonyms-list">'
+        )
+        for synonym in ai_response.synonyms:
+            editor.note["Example"] += (
+                f"<li>{bold(synonym.word)} - {italic(synonym.difference)}</li>"
+            )
+        editor.note["Example"] += "</ul>"
+
+    # Add additional info.
+    if ai_response.additional_info:
+        editor.note["Example"] += (
+            '<span class="additional-info-label">Додаткова інформація:</span>'
+            '<ul class="additional-info-list">'
+        )
+        for info in ai_response.additional_info:
+            editor.note["Example"] += f"<li>{info}</li>"
+        editor.note["Example"] += "</ul>"
 
 
 def _generate_back(explain_word_with_ai_response: ExplainWordResponse) -> str:
