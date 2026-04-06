@@ -18,6 +18,7 @@ from aqt import gui_hooks
 from .card_html import (
     ADJECTIVE_TEXT,
     ADVERB_TEXT,
+    DAS_TEXT,
     DER_TEXT,
     DIE_TEXT,
     NOUN_TEXT,
@@ -51,7 +52,7 @@ def insert_die(editor: aqt.editor.Editor) -> None:
 
 
 def insert_das(editor: aqt.editor.Editor) -> None:
-    editor.web.eval(f"setFormat('insertHTML', '{DER_TEXT}')")
+    editor.web.eval(f"setFormat('insertHTML', '{DAS_TEXT}')")
 
 
 def insert_noun(editor: aqt.editor.Editor) -> None:

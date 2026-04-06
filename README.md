@@ -3,15 +3,16 @@
 ## Hotkeys
 
 - ``F1`` - generate Anki card for copied word. Use ``F12`` in Edit card window.
-- ``F2`` - color translation and makes text bold.
-- ``F3`` - insert "der".
-- ``F4`` - insert "die".
-- ``F5`` - insert "das".
+- ``F2`` - insert "der".
+- ``F3`` - insert "die".
+- ``F4`` - insert "das".
+- ``F5`` - color text red and make it bold.
 - ``F6`` - insert "NOUN".
 - ``F7`` - insert "VERB".
 - ``F8`` - insert "ADJECTIVE".
 - ``F9`` - insert "ADVERB".
 - ``F10`` - insert "PRONOUN".
+- ``Alt+F1`` - insert audio for copied word.
 
 ## Install
 

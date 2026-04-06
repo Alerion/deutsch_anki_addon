@@ -1,8 +1,10 @@
 import re
+import time
 
 import aqt.editor
 from aqt import mw
 from aqt.utils import showInfo
+from httpx import get
 
 from .. import wiktionary
 from ..ai.explain_word import ExplainWordResponse, explain_word_with_ai
@@ -18,6 +20,7 @@ from ..enums import SpeechPart
 
 
 def insert_word_description(editor: aqt.editor.Editor) -> None:
+    start_time = time.time()
     config = mw.addonManager.getConfig(__name__)
     if config is None:
         showInfo("Config is not available")
@@ -52,7 +55,7 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
     # Set speech part into Info.
     speech_part = get_speech_part_from_text(editor.note["Info"])
     if not speech_part:
-        speech_part = wiktionary.get_speach_part_from_wikitext(wikitext)
+        speech_part = wiktionary.get_speech_part_from_wikitext(wikitext)
         if speech_part in SPEECH_PART_TO_TEXT:
             editor.note["Info"] = SPEECH_PART_TO_TEXT[speech_part]
 
@@ -156,6 +159,7 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
     else:
         showInfo(f"Audio file was not found for: {word}")
 
+    print(f"Total time: {time.time() - start_time:.2f} seconds")
     # Get selected text.
     # def callback(*args, **kwargs):
     #     print(args, kwargs)

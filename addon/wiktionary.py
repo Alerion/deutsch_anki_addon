@@ -134,7 +134,7 @@ SPEECH_PART_RE = re.compile(
 KEIN_SINGULAR = "{{kSg.}}"
 
 
-def get_speach_part_from_wikitext(wikitext: str) -> SpeechPart | None:
+def get_speech_part_from_wikitext(wikitext: str) -> SpeechPart | None:
     matches = list(SPEECH_PART_RE.finditer(wikitext))
     if not matches:
         return None
@@ -159,6 +159,8 @@ GENDER_RE = re.compile(r"Genus( \d)?=(?P<gender>f|m|n)")
 
 def get_gender_from_wikitext(wikitext: str) -> Gender | None:
     matches = list(GENDER_RE.finditer(wikitext))
+    if not matches:
+        return None
     speech_part_match = matches[0].group("gender")
 
     if speech_part_match == "m":
