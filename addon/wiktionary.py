@@ -1,5 +1,6 @@
 import re
 from dataclasses import dataclass
+from urllib.parse import urlsplit, urlunsplit
 
 import requests
 
@@ -72,7 +73,12 @@ def get_file_url(file_name: str) -> str | None:
     imageinfo = pages[0]["imageinfo"][0]
     image_url = imageinfo["url"]
     assert isinstance(image_url, str)
-    return image_url
+
+    # Anki only recognizes raw media URLs during paste. Wiktionary now appends
+    # query parameters like ?download=1, which makes Anki insert the URL as
+    # plain text instead of downloading it as audio.
+    parsed_url = urlsplit(image_url)
+    return urlunsplit((parsed_url.scheme, parsed_url.netloc, parsed_url.path, "", ""))
 
 
 AUDIO_RE = re.compile(r"\{\{Audio\|(?P<file>.*?)(|spr=(?P<spr>at))?\}\}")
