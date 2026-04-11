@@ -19,7 +19,7 @@
 Install dependencies:
 
     uv sync
-    . .venv/Scripts/activate
+    . .venv/bin/activate
 
 Copy and edit .env file:
 
@@ -36,6 +36,15 @@ Install dependencies into addon folder
 Run anki in console:
 
     just start-anki
+
+Verify setup:
+
+    just doctor
+
+On Linux, `.env` typically looks like:
+
+    ANKI_FOLDER=/path/to/bin
+    ANKI_ADDONS_FOLDER=/home/user/.local/share/Anki2
 
 Edit addon config in Anki UI: Tools -> Add-ons -> deutsch_anki_addon -> Config
 
