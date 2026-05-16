@@ -16,6 +16,7 @@ from ..card_html import (
     italic,
 )
 from ..enums import SpeechPart
+from .insert_audio_action import insert_audio_from_wikitext
 
 
 def insert_word_description(editor: aqt.editor.Editor) -> None:
@@ -45,7 +46,7 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
     if is_phrase:
         _insert_phrase_description(editor, text)
     else:
-        _insert_word_description(editor, text, clipboard)
+        _insert_word_description(editor, text)
 
     print(f"Total time: {time.time() - start_time:.2f} seconds")
 
@@ -69,7 +70,7 @@ def _insert_phrase_description(editor: aqt.editor.Editor, phrase: str) -> None:
     editor.web.eval(f"setFormat('insertHTML', '{html}')")
 
 
-def _insert_word_description(editor: aqt.editor.Editor, word: str, clipboard: object) -> None:
+def _insert_word_description(editor: aqt.editor.Editor, word: str) -> None:
     word_to_translate = word
 
     page = wiktionary.find_word_page(word)
@@ -149,15 +150,7 @@ def _insert_word_description(editor: aqt.editor.Editor, word: str, clipboard: ob
     editor.web.eval(f"setFormat('insertHTML', '{html}')")
 
     # Insert audio
-    audio_url = wiktionary.get_audio_url_from_wikitext(wikitext)
-    if audio_url:
-        audio_url = f"\n{audio_url}"
-        clipboard.setText(audio_url)
-        # Trigger audio paste, so Anki can replace with proper tag.
-        editor.onPaste()
-        clipboard.setText(word)
-    else:
-        showInfo(f"Audio file was not found for: {word}")
+    insert_audio_from_wikitext(editor, word, wikitext, prefix="\n")
 
 
 def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainWordResponse) -> None:
