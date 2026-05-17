@@ -7,6 +7,30 @@ from aqt.utils import showInfo
 from .. import wiktionary
 
 
+def insert_audio(editor: aqt.editor.Editor) -> None:
+    clipboard = editor.mw.app.clipboard()
+    if clipboard is None:
+        showInfo("Clipboard is not available")
+        return
+    word = clipboard.text().strip()
+
+    if not word:
+        showInfo("No word found in clipboard")
+        return
+
+    page = wiktionary.find_word_page(word)
+    if not page:
+        showInfo(f"Page not found for word '{word}'")
+        return
+
+    wikitext = wiktionary.get_page_wikitext(page.page_id)
+    if not wikitext:
+        showInfo(f"No wikitext found for: {word}")
+        return
+
+    insert_audio_from_wikitext(editor, word, wikitext)
+
+
 def insert_audio_from_wikitext(
     editor: aqt.editor.Editor,
     word: str,
@@ -31,30 +55,8 @@ def insert_audio_from_wikitext(
         return False
 
     stored_audio_file_name = editor.mw.col.media.write_data(audio_file_name, audio_data)
-    sound_tag = f"{prefix}[sound:{stored_audio_file_name}]"
-    editor.web.eval(f"setFormat('inserthtml', {json.dumps(sound_tag)});")
+    sound_tag = f"[sound:{stored_audio_file_name}]"
+    if prefix:
+        sound_tag = f"{prefix} {sound_tag}"
+    editor.web.eval(f"setFormat('inserthtml', '{sound_tag}');")
     return True
-
-
-def insert_audio(editor: aqt.editor.Editor) -> None:
-    clipboard = editor.mw.app.clipboard()
-    if clipboard is None:
-        showInfo("Clipboard is not available")
-        return
-    word = clipboard.text().strip()
-
-    if not word:
-        showInfo("No word found in clipboard")
-        return
-
-    page = wiktionary.find_word_page(word)
-    if not page:
-        showInfo(f"Page not found for word '{word}'")
-        return
-
-    wikitext = wiktionary.get_page_wikitext(page.page_id)
-    if not wikitext:
-        showInfo(f"No wikitext found for: {word}")
-        return
-
-    insert_audio_from_wikitext(editor, word, wikitext)

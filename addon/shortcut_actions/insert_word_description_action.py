@@ -150,7 +150,7 @@ def _insert_word_description(editor: aqt.editor.Editor, word: str) -> None:
     editor.web.eval(f"setFormat('insertHTML', '{html}')")
 
     # Insert audio
-    insert_audio_from_wikitext(editor, word, wikitext, prefix="\n")
+    insert_audio_from_wikitext(editor, word, wikitext, prefix="<br>")
 
 
 def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainWordResponse) -> None:
