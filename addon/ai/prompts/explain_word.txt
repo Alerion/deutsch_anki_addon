@@ -9,16 +9,19 @@ Eingabe:
 Generiere ein JSON-Objekt mit folgenden Feldern:
 
 1. "ukrainian_translation": Übersetzung ins Ukrainische. Mehrere Bedeutungen durch Komma trennen (häufigste zuerst). Sei kurz — seltene Bedeutungen weglassen.
+   Wenn ein Verb in der reflexiven Form mit "sich" eine andere eigene Bedeutung hat, MUSS diese Bedeutung ebenfalls in "ukrainian_translation" stehen und mit dem Hinweis "(sich)" markiert werden, damit klar ist, dass die Übersetzung zur reflexiven Form gehört.
    Klammern NUR verwenden wenn:
    - Das ukrainische Wort mehrdeutig ist und Kontext braucht
    - Das Wort sehr allgemein ist und typische Objekte/Situationen helfen
    - Es hilft, das Wort von Synonymen zu unterscheiden
+   - "(sich)" nötig ist, um eine reflexive Verb-Bedeutung zu markieren
    KEINE Klammern wenn das ukrainische Wort eindeutig und selbsterklärend ist.
    Beispiele:
    - "шепотіти, нашіптувати (секрети, таємниці)" — шепотіти ist klar, нашіптувати braucht Kontext
    - "відхилити (пропозицію, запрошення), відмовити" — zeigt typische Objekte
    - "червоний" — keine Klammern nötig, das Wort ist eindeutig
    - "зупинити (транспорт, рух), тривати (про погоду, ситуацію)" — unterscheidet Bedeutungen
+   - "зустрічати, зустрічатися (sich)" — zeigt klar, dass die zweite Bedeutung zur reflexiven Form gehört
 
 2. "additional_context": Allgemeiner Kontext zum Wort auf Ukrainisch. Enthält NUR:
    - Häufigkeit (дуже поширене / поширене / рідковживане) — "нейтральне" NICHT schreiben, das ist der Standard
