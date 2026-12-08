@@ -2,11 +2,11 @@ import subprocess
 import unittest
 from unittest.mock import Mock, patch
 
-from addon.ai.explain_word import ExplainWordResponse, get_generator
+from addon.ai.explain_word import ExplainResponse, get_generator
 from addon.ai.pi_backend import TIMEOUT_SECONDS
 from addon.shortcut_actions import insert_word_description_action as action
 
-CARD = ExplainWordResponse(
+CARD = ExplainResponse(
     ukrainian_translation="це залежить",
     additional_context="",
     usage_examples=["Das kommt darauf an."],
@@ -44,16 +44,18 @@ class BackgroundGenerationTests(unittest.TestCase):
         self.editor.note.fields = ["original"]
         self.editor.mw.app.clipboard.return_value.text.return_value = "Das kommt darauf an"
         self.editor.call_after_note_saved.side_effect = lambda callback, **_: callback()
+        mw = self.enterContext(patch.object(action, "mw"))
+        mw.addonManager.getConfig.return_value = {}
+        mw.taskman.run_on_main.side_effect = lambda callback: callback()
+        self.status = self.enterContext(patch.object(action, "QLabel")).return_value
+        self.enterContext(patch.object(action, "sip")).isdeleted.return_value = False
         self.addCleanup(action._generating.discard, self.editor)
 
     def start_generation(self, output):
         with (
-            patch.object(action, "mw") as mw,
             patch.object(action, "get_generator", return_value=lambda _: output),
             patch.object(action, "QueryOp") as query_op,
-            patch.object(action, "tooltip"),
         ):
-            mw.addonManager.getConfig.return_value = {}
             action.insert_word_description(self.editor)
         return query_op.call_args.kwargs, query_op.return_value.without_collection.return_value
 
@@ -67,6 +69,7 @@ class BackgroundGenerationTests(unittest.TestCase):
         self.assertEqual(self.editor.note.fields, ["original"])
         self.assertNotIn(self.editor, action._generating)
         warn.assert_called_once()
+        self.status.deleteLater.assert_called_once()
         insert.assert_not_called()
 
     @patch.object(action, "showInfo")
@@ -85,3 +88,25 @@ class BackgroundGenerationTests(unittest.TestCase):
         callbacks, _ = self.start_generation(CARD.model_dump_json())
         callbacks["success"](callbacks["op"](None))
         insert.assert_called_once_with(self.editor, "Das kommt darauf an", CARD)
+        self.assertEqual(
+            [call.args[0] for call in self.status.setText.call_args_list],
+            ["Generating explanation with AI…", "Inserting card details…"],
+        )
+        self.status.deleteLater.assert_called_once()
+
+    def test_word_generation_reports_wiktionary_ai_and_audio(self):
+        stages = []
+        with (
+            patch.object(action.wiktionary, "find_word_page", return_value=Mock(page_id=1)),
+            patch.object(action.wiktionary, "get_page_wikitext", return_value="entry"),
+            patch.object(action.wiktionary, "get_audio_file_name_from_wikitext", return_value=None),
+        ):
+            action._prepare_word("Aufzug", None, lambda _: CARD.model_dump_json(), stages.append)
+        self.assertEqual(
+            stages,
+            [
+                "Looking up the word in Wiktionary…",
+                "Generating explanation with AI…",
+                "Loading pronunciation audio…",
+            ],
+        )

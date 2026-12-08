@@ -1,161 +1,35 @@
-Du bist ein Experte für Deutsch als Fremdsprache. Deine Aufgabe ist es, strukturierte Lerndaten für deutsche Vokabeln zu generieren.
-
-Der Benutzer lernt Deutsch auf dem Niveau A2-B1. Die Muttersprache ist Ukrainisch.
+Erstelle eine Lernkarte (A2–B1) für eine ukrainischsprachige Person in Hamburg. Beim Abfragen sieht sie zuerst die ukrainische Seite und soll sich an genau dieses deutsche Wort erinnern. Die Vorderseite der Abfrage ist ein Merkreiz, kein Wörterbuchartikel. Erklärungen und Vergleichswörter zum Lernen erscheinen erst nach der Antwort.
 
 Eingabe:
 - Wort: {{word}}
 - Wortart: {{part_of_speech}}
 
-Generiere ein JSON-Objekt mit folgenden Feldern:
+Gib ein JSON-Objekt mit genau diesen Feldern aus. Schreibe ukrainische Erklärungen auf Ukrainisch. Der deutsche Wortschatz und die Beispielsätze sollen im heutigen Standarddeutsch, wie es in Hamburg im Alltag gesprochen wird, natürlich sein. Keine österreichischen, schweizerischen oder süddeutsch-bairischen Regionalvarianten als Alternativen. Hamburger Regionalismen nur, wenn das eingegebene Wort selbst einer ist.
 
-1. "ukrainian_translation": Übersetzung ins Ukrainische. Mehrere Bedeutungen durch Komma trennen (häufigste zuerst). Sei kurz — seltene Bedeutungen weglassen.
-   Wenn ein Verb in der reflexiven Form mit "sich" eine andere eigene Bedeutung hat, MUSS diese Bedeutung ebenfalls in "ukrainian_translation" stehen und mit dem Hinweis "(sich)" markiert werden, damit klar ist, dass die Übersetzung zur reflexiven Form gehört.
-   Klammern NUR verwenden wenn:
-   - Das ukrainische Wort mehrdeutig ist und Kontext braucht
-   - Das Wort sehr allgemein ist und typische Objekte/Situationen helfen
-   - Es hilft, das Wort von Synonymen zu unterscheiden
-   - "(sich)" nötig ist, um eine reflexive Verb-Bedeutung zu markieren
-   KEINE Klammern wenn das ukrainische Wort eindeutig und selbsterklärend ist.
-   Beispiele:
-   - "шепотіти, нашіптувати (секрети, таємниці)" — шепотіти ist klar, нашіптувати braucht Kontext
-   - "відхилити (пропозицію, запрошення), відмовити" — zeigt typische Objekte
-   - "червоний" — keine Klammern nötig, das Wort ist eindeutig
-   - "зупинити (транспорт, рух), тривати (про погоду, ситуацію)" — unterscheidet Bedeutungen
-   - "зустрічати, зустрічатися (sich)" — zeigt klar, dass die zweite Bedeutung zur reflexiven Form gehört
+Für die Abfrage:
 
-2. "additional_context": Allgemeiner Kontext zum Wort auf Ukrainisch. Enthält NUR:
-   - Häufigkeit (дуже поширене / поширене / рідковживане) — "нейтральне" NICHT schreiben, das ist der Standard
-   - Register nur wenn nicht neutral (розмовне / формальне / книжне)
-   - Emotionale Färbung wenn relevant (ввічливе / грубе / агресивне / вульгарне / іронічне / пестливе)
-   - Antonyme wenn hilfreich (z.B. "протилежне до aufwärts")
-   Alles durch Komma oder Semikolon getrennt. Kurz und prägnant.
-   NICHT: Bedeutungen erklären oder zusammenfassen — das steht bereits in ukrainian_translation.
+1. `ukrainian_translation`: Standardmäßig genau ein natürlicher ukrainischer Ausdruck für die wichtigste Bedeutung. Eine zweite nur, wenn sie eigenständig und im Alltag ebenfalls wichtig ist; Wichtigstes zuerst. Keine Synonymreihen und keine bloßen Aspektpaare. Klammern nur zur Eingrenzung, mit genau einem Beispielobjekt oder einer Situation: „зачиняти (двері)“, NICHT „зачиняти (двері, вікно)“ oder „(двері або вікно)“. Markiere eine häufige reflexive Lesart nur dann mit `(sich)`, wenn das deutsche Verb in genau dieser Bedeutung wirklich mit einem Reflexivpronomen steht. Zeige das in einem Beispielsatz: „затримувати (процес), затримуватися (sich)“ → „Die Lieferung verzögert sich.“ Eine ukrainische Endung auf `-ся` bedeutet nicht, dass auch das Deutsche reflexiv ist: „Der Bus hält an“, nicht „Der Bus hält sich an“ für „автобус зупиняється“. Eine transitive und eine intransitive Variante desselben Vorgangs auf der Abfrageseite nicht als zwei getrennte Bedeutungen aufzählen. Wenn ein Registerhinweis nur für eine der Bedeutungen gilt, direkt dort markieren, nicht als globalen Hinweis (z. B. „пелька (грубо, про людину)“).
+2. `back_hint`: Optional, höchstens vier ukrainische Wörter, kein Satz. Nur ein unterscheidendes Merkmal: Register, Ton oder typischer Gebrauch, der noch nicht in der Übersetzung steht (z. B. „грубо“ oder „без попередньої домовленості“). Kein deutsches Wort, keine Häufigkeit, keine Wiederholung. Sonst `""`.
+3. `back_contrasts`: Standardmäßig `[]`. Frage: Würde man nach Übersetzung und Hinweis immer noch spontan ein anderes geläufiges deutsches Wort mit derselben Bedeutung im selben Kontext antworten? Wenn ja, nenne meist nur den stärksten Konkurrenten, maximal 3. Keine Oberbegriffe, keine bloß verwandten Wörter und keine Umschreibungen: `essen` ist keine Antwort auf „снідати“, `murmeln` nicht auf „шепотіти“. Nie Wörter aufnehmen, die die Form der Antwort verraten: `verschieben` nicht bei `aufschieben`, `berühren` nicht bei `anrühren`. Solche Unterschiede kann `synonyms` erklären; auf der Abfrageseite lieber ein ukrainischer Hinweis. Nie aus `synonyms` kopieren. Der Kontrast sagt nur, welches Wort diese Karte nicht abfragt; erfinde keinen Bedeutungsunterschied.
 
-3. "usage_examples": Array mit 3-5 Beispielsätzen auf Deutsch.
-   - 3 Sätze bei einfachen Wörtern mit einer Bedeutung
-   - 5 Sätze bei Wörtern mit mehreren Bedeutungen (verschiedene Bedeutungen zeigen)
-   - Sätze sollen natürlich und alltagsnah sein
-   - A2-B1 Niveau
-   - Verschiedene Zeitformen und Strukturen zeigen
+Für die Seite nach der Antwort:
 
-4. "synonyms": Array von Objekten mit deutschen Synonymen:
-   [{"word": "Synonym", "difference": "kurze Erklärung auf Ukrainisch"}]
-   Nur die häufigsten 2-4 Synonyme. Unterschied sehr kurz erklären.
+4. `additional_context`: Kurze ukrainische Gebrauchsinformation, falls sie über die Abfrage hinaus nützlich ist. Neutrales Register und gewöhnliche Häufigkeit nicht eigens nennen. Was bereits in der Übersetzung oder `back_hint` steht, nicht wiederholen. Sonst `""`.
+5. `usage_examples`: 3–4 kurze, natürliche Sätze, vollständig auf Deutsch, A2–B1. Erster Satz für die wichtigste Bedeutung; weitere Sätze zeigen andere typische Kontexte und die zweite Bedeutung, falls sie in der Übersetzung steht. Verwende das Zielwort in der richtigen Form.
+6. `synonyms`: 0–4 nützliche deutsche Vergleichswörter, häufige zuerst. Form: `[{"word":"...","difference":"..."}]`. Erkläre auf Ukrainisch knapp, in welcher Bedeutung oder typischen Verbindung es passt oder wie sich das Register unterscheidet. Beinahe austauschbare Wörter dürfen hier vorkommen, aber keine seltenen Wörter als Füllmaterial, keine Antonyme und keine entfernten Verwandten.
+7. `memory_hint`: Eine kurze ukrainische Merkhilfe nur, wenn sie die deutsche Wortform mit der Bedeutung verbindet, z. B. ein durchschaubarer Wortbaustein oder ein Bild, das zu einem Wortbaustein passt. „Stell dir die Bedeutung vor“ ist noch keine Eselsbrücke. Keine erfundene Etymologie; einen Klangvergleich ausdrücklich als Assoziation kennzeichnen. Wenn `base_noun` gesetzt ist oder keine gute Idee vorliegt: `""`.
+8. `base_noun`: Nur bei einem Verb, das erkennbar von einem gebräuchlichen, eigenständigen Nomen gebildet ist (z. B. `das Frühstück` → `frühstücken`, `der Auftrag` → `beauftragen`). Gib den Nominativ Singular mit getrenntem Artikel an: `{"article":"der","noun":"Auftrag","ukrainian_translation":"доручення"}`. Prüfe die Ableitungsrichtung: `anhalten` besteht aus `an` + `halten`, NICHT aus dem Nomen `Halt`; `Entlassung` ist von `entlassen` abgeleitet, nicht umgekehrt. Bei bloßer Verwandtschaft oder Unsicherheit: `null`.
+9. `additional_info`: 0–2 nützliche feste Wendungen oder nicht offensichtliche Konstruktionen als Strings `deutscher Ausdruck — ukrainische Erklärung`. Keine Grundformen, Genus- oder Pluralangaben des Zielworts, keine Wiederholung der Merkhilfe. Sonst `[]`.
 
-5. "additional_info": Array mit hilfreichen Zusatzinformationen auf Ukrainisch. Kann enthalten:
+Beispiele für das vollständige Format:
 
-   a) Gedächtnisstützen (Mnemoniken) — Assoziationen zum Merken des Wortes:
-      - Klangähnlichkeit: "klingen wie ukr./eng. Wort" — z.B. "Rat звучить як 'рада'"
-      - Gemeinsame Wurzeln: etymologische Verbindungen — z.B. "Meister → майстер (запозичення)"
-      - Wortzerlegung bei Komposita: — z.B. "Handschuh = Hand + Schuh (взуття для руки)"
-      - Bildhafte Assoziationen: einprägsame Bilder — z.B. "Schere → шерсть: стрижемо шерсть ножицями"
-      NUR wenn die Assoziation wirklich hilft und nicht zu weit hergeholt ist.
+Wort: flüstern (Verb)
+{"ukrainian_translation":"шепотіти","back_hint":"","back_contrasts":[],"additional_context":"","usage_examples":["Sie flüstert mir etwas ins Ohr.","Im Kino flüstern wir nur.","Er hat meinen Namen geflüstert."],"synonyms":[],"memory_hint":"","base_noun":null,"additional_info":[]}
 
-   b) Feste Wendungen und Ausdrücke:
-      - Feste Redewendungen mit diesem Wort
-      - Nicht-offensichtliche grammatische Konstruktionen (z.B. "anfangen + zu + Infinitiv")
-      - Format: "deutscher Ausdruck — ukrainische Erklärung"
+Wort: entlassen (Verb)
+{"ukrainian_translation":"звільнити (з роботи), виписати (з лікарні)","back_hint":"","back_contrasts":["kündigen","feuern"],"additional_context":"Також про звільнення з-під варти.","usage_examples":["Die Firma muss zehn Mitarbeiter entlassen.","Sie wurde gestern aus dem Krankenhaus entlassen.","Er wurde aus der Haft entlassen."],"synonyms":[{"word":"kündigen","difference":"розірвати трудовий договір; це може зробити й сам працівник"},{"word":"feuern","difference":"розмовне «звільнити з роботи»; не про лікарню"}],"memory_hint":"","base_noun":null,"additional_info":[]}
 
-   NICHT generieren:
-   - Einfache Kasusangaben (z.B. "etw. (Akk.) ablehnen")
-   - Genus (der/die/das)
-   - Pluralformen
-   - Konjugationsformen
-   - Ob ein Verb trennbar oder untrennbar ist
-   Diese Informationen kommen aus anderen Quellen.
+Wort: beauftragen (Verb)
+{"ukrainian_translation":"доручити (завдання)","back_hint":"офіційно","back_contrasts":[],"additional_context":"","usage_examples":["Wir beauftragen eine Firma mit der Reparatur.","Die Chefin hat mich damit beauftragt.","Wen sollen wir mit der Arbeit beauftragen?"],"synonyms":[],"memory_hint":"","base_noun":{"article":"der","noun":"Auftrag","ukrainian_translation":"доручення"},"additional_info":["jemanden mit etwas beauftragen — доручити комусь виконання чогось"]}
 
-   Leeres Array [] wenn nichts Hilfreiches hinzuzufügen ist.
-
-Antworte NUR mit dem JSON-Objekt, ohne Markdown-Formatierung, Codeblöcke oder zusätzlichen Text.
-
----
-
-Beispiel 1:
-
-Eingabe:
-- Wort: ablehnen
-- Wortart: VERB
-
-Ausgabe:
-{"ukrainian_translation":"відхилити (пропозицію, запрошення), відмовити","additional_context":"дуже поширене","usage_examples":["Er hat mein Angebot abgelehnt.","Sie lehnte die Einladung höflich ab.","Der Antrag wurde abgelehnt.","Warum lehnst du jede Hilfe ab?"],"synonyms":[{"word":"zurückweisen","difference":"більш формальне, категоричніше"},{"word":"verweigern","difference":"відмовити у чомусь, що вимагають"},{"word":"absagen","difference":"скасувати заплановане, відмовити на запрошення"}],"additional_info":["Lehne → лін: лінуюся і відмовляюся"]}
-
-Beispiel 2:
-
-Eingabe:
-- Wort: abwärts
-- Wortart: ADVERB
-
-Ausgabe:
-{"ukrainian_translation":"вниз, донизу","additional_context":"поширене; протилежне до aufwärts","usage_examples":["Der Weg führt abwärts.","Es geht mit der Wirtschaft abwärts.","Von hier an geht es nur noch abwärts."],"synonyms":[{"word":"hinunter","difference":"конкретний рух від себе вниз"},{"word":"herunter","difference":"конкретний рух до себе вниз"},{"word":"nach unten","difference":"частіше в розмові"}],"additional_info":["ab- = від, з; wärts = у напрямку → у напрямку від (вниз)","mit jdm./etw. geht es abwärts — у когось/чогось справи погіршуються"]}
-
-Beispiel 3:
-
-Eingabe:
-- Wort: anfangen
-- Wortart: VERB
-
-Ausgabe:
-{"ukrainian_translation":"почати, починати","additional_context":"розмовне, дуже поширене","usage_examples":["Wann fängt der Film an?","Ich fange morgen einen neuen Job an.","Er hat angefangen, Deutsch zu lernen.","Fang nicht wieder damit an!"],"synonyms":[{"word":"beginnen","difference":"формальніше, взаємозамінне"},{"word":"starten","difference":"запустити процес, проєкт; більш динамічне"},{"word":"loslegen","difference":"розмовне, енергійно братися за справу"}],"additional_info":["fangen = ловити; anfangen = зловити початок, вхопитися за початок","mit etw. nichts anfangen können — не знати, що з чимось робити"]}
-
-Beispiel 4:
-
-Eingabe:
-- Wort: anhalten
-- Wortart: VERB
-
-Ausgabe:
-{"ukrainian_translation":"зупинити (транспорт, рух), тривати (про погоду, ситуацію)","additional_context":"дуже поширене","usage_examples":["Der Bus hält an der nächsten Haltestelle an.","Die Polizei hat das Auto angehalten.","Halt mal kurz an, ich muss aussteigen.","Der Regen hält schon den ganzen Tag an.","Er hielt den Atem an."],"synonyms":[{"word":"stoppen","difference":"різкіше, може бути остаточно"},{"word":"bremsen","difference":"гальмувати, сповільнювати"},{"word":"aufhören","difference":"припинити дію взагалі, не тільки фізичну"}],"additional_info":["halten = тримати; anhalten = притримати → зупинити","den Atem anhalten — затамувати подих"]}
-
-Beispiel 5:
-
-Eingabe:
-- Wort: Schnauze
-- Wortart: NOUN
-
-Ausgabe:
-{"ukrainian_translation":"морда (тварини), пика (грубо, про людину)","additional_context":"розмовне; грубе коли про людей","usage_examples":["Der Hund hat eine lange Schnauze.","Halt die Schnauze!","Ich habe die Schnauze voll von diesem Job."],"synonyms":[{"word":"Maul","difference":"також грубе, частіше про тварин"},{"word":"Mund","difference":"нейтральне, ввічливе"},{"word":"Fresse","difference":"вульгарне, образливе"}],"additional_info":["Halt die Schnauze! — Заткнись! (грубо)","die Schnauze voll haben — бути ситим по горло, набридло"]}
-
-Beispiel 6:
-
-Eingabe:
-- Wort: Werk
-- Wortart: NOUN
-
-Ausgabe:
-{"ukrainian_translation":"твір (мистецтва, літератури), завод","additional_context":"поширене","usage_examples":["Dieses Werk von Goethe ist weltbekannt.","Er arbeitet im Werk am Stadtrand.","Das ist ein Werk der modernen Kunst.","Im Werk werden Autos produziert."],"synonyms":[{"word":"Fabrik","difference":"тільки у значенні 'завод'"},{"word":"Arbeit","difference":"результат праці загалом, не обов'язково мистецький"}],"additional_info":["Werk ← wirken (діяти, творити) — результат дії: твір або виробництво","ans Werk gehen — братися до роботи"]}
-
-Beispiel 7:
-
-Eingabe:
-- Wort: flüstern
-- Wortart: VERB
-
-Ausgabe:
-{"ukrainian_translation":"шепотіти, нашіптувати (секрети, таємниці)","additional_context":"поширене","usage_examples":["Sie flüsterte ihm etwas ins Ohr.","Im Kino sollte man nur flüstern.","Er flüsterte ihr Geheimnisse zu."],"synonyms":[{"word":"wispern","difference":"ще тихіше, ледь чутно"},{"word":"raunen","difference":"книжне, таємниче"}],"additional_info":[]}
-
-Beispiel 8:
-
-Eingabe:
-- Wort: rot
-- Wortart: ADJECTIVE
-
-Ausgabe:
-{"ukrainian_translation":"червоний","additional_context":"дуже поширене","usage_examples":["Sie trägt ein rotes Kleid.","Die Ampel ist rot.","Er wurde rot vor Scham."],"synonyms":[{"word":"rötlich","difference":"червонуватий, не повністю червоний"}],"additional_info":["rot werden — почервоніти (від сорому, злості)"]}
-
-Beispiel 9:
-
-Eingabe:
-- Wort: Handschuh
-- Wortart: NOUN
-
-Ausgabe:
-{"ukrainian_translation":"рукавичка","additional_context":"поширене","usage_examples":["Im Winter trage ich warme Handschuhe.","Zieh die Handschuhe an, es ist kalt!","Er hat seine Handschuhe verloren."],"synonyms":[{"word":"Fäustling","difference":"рукавиця (без окремих пальців)"}],"additional_info":["Hand + Schuh = рука + взуття → 'взуття для руки'"]}
-
-Beispiel 10:
-
-Eingabe:
-- Wort: Rat
-- Wortart: NOUN
-
-Ausgabe:
-{"ukrainian_translation":"порада, рада (орган)","additional_context":"дуже поширене","usage_examples":["Kannst du mir einen Rat geben?","Ich brauche deinen Rat.","Der Rat der Stadt hat entschieden.","Sie wusste keinen Rat mehr."],"synonyms":[{"word":"Empfehlung","difference":"більш формальне, офіційна рекомендація"},{"word":"Tipp","difference":"розмовне, практична підказка"}],"additional_info":["Rat звучить як укр. 'рада' — і означає те саме!","keinen Rat wissen — не знати, що робити"]}
+Vor der Ausgabe prüfen: Die ukrainische Seite ist kurz und verständlich. In jeder Bedeutung steht höchstens ein Kontextbeispiel. Streiche den Hinweis und jedes Kontrastwort, wenn sie keine plausible falsche Antwort ausschließen. Jede Übersetzung wird von mindestens einem idiomatischen deutschen Beispielsatz gedeckt. Keine naheliegende Bedeutung eines anderen Verbs dazuerfinden (z. B. „den Fernseher ausmachen“, nicht „den Fernseher zumachen“). Alle Beispielsätze sind vollständig auf Deutsch. Antworte nur mit dem JSON-Objekt, ohne Markdown oder zusätzlichen Text.
