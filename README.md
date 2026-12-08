@@ -73,6 +73,13 @@ or Pi returns invalid JSON, the add-on leaves the card unchanged.
 To use Google instead, set `AI_PROVIDER` to `gemini` and provide `GENAI_API_KEY`.
 The add-on does not automatically fall back to Gemini.
 
+When Anki loads the add-on from this Git checkout, Pi requests are logged locally
+in the ignored `.pi-debug/` directory. Each UTC-dated JSON file contains the full
+prompt and raw reply, plus the model, stderr, and failure details if applicable.
+Sort by filename to find the latest request. These logs include the word or phrase
+from the clipboard, are not rotated, and can be deleted at any time. Set
+`PI_DEBUG_LOG` to `false` in the add-on config to stop recording new requests.
+
 ## Development
 
 Install pre-commit hooks:

@@ -1,5 +1,8 @@
+import json
 import subprocess
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from addon.ai.explain_word import ExplainResponse, get_generator
@@ -18,8 +21,10 @@ CARD = ExplainResponse(
 class PiGeneratorTests(unittest.TestCase):
     @patch("addon.ai.pi_backend.subprocess.run")
     def test_sends_prompt_on_stdin_without_tools_or_sessions(self, run):
-        run.return_value = subprocess.CompletedProcess([], 0, stdout=CARD.model_dump_json())
-        generate = get_generator({"PI_COMMAND": ["node", "launcher.js"]})
+        run.return_value = subprocess.CompletedProcess(
+            [], 0, stdout=CARD.model_dump_json(), stderr=""
+        )
+        generate = get_generator({"PI_COMMAND": ["node", "launcher.js"], "PI_DEBUG_LOG": False})
 
         self.assertEqual(generate("Das kommt darauf an"), CARD.model_dump_json())
         args = run.call_args.args[0]
@@ -33,9 +38,35 @@ class PiGeneratorTests(unittest.TestCase):
     @patch("addon.ai.pi_backend.subprocess.run")
     def test_reports_timeout(self, run):
         run.side_effect = subprocess.TimeoutExpired("pi", TIMEOUT_SECONDS)
-        generate = get_generator({"PI_COMMAND": ["pi"]})
+        generate = get_generator({"PI_COMMAND": ["pi"], "PI_DEBUG_LOG": False})
         with self.assertRaisesRegex(RuntimeError, "Pi did not finish"):
             generate("prompt")
+
+    @patch("addon.ai.pi_backend.subprocess.run")
+    def test_records_raw_reply_and_timeout_in_separate_files(self, run):
+        reply = "not JSON — відповідь"
+        run.side_effect = [
+            subprocess.CompletedProcess([], 0, stdout=reply, stderr="warning"),
+            subprocess.TimeoutExpired("pi", TIMEOUT_SECONDS, output="частково".encode()),
+        ]
+        with TemporaryDirectory() as temp:
+            directory = Path(temp) / ".pi-debug"
+            with patch("addon.ai.pi_backend._get_log_dir", return_value=directory):
+                generate = get_generator({"PI_COMMAND": ["pi"]})
+            self.assertEqual(generate("Wort: Aufzug\n"), reply)
+            with self.assertRaisesRegex(RuntimeError, "Pi did not finish"):
+                generate("Wort: fallen")
+            paths = sorted(directory.glob("*.json"))
+            self.assertEqual(len(paths), 2)
+            self.assertRegex(paths[0].name, r"^\d{4}-\d{2}-\d{2}T")
+            ok, timeout = [json.loads(path.read_text(encoding="utf-8")) for path in paths]
+            self.assertEqual(ok["prompt"], "Wort: Aufzug\n")
+            self.assertEqual(ok["response"], reply)
+            self.assertEqual(ok["stderr"], "warning")
+            self.assertEqual(ok["exit_code"], 0)
+            self.assertEqual(timeout["response"], "частково")
+            self.assertIsNone(timeout["exit_code"])
+            self.assertIn("Pi did not finish", timeout["error"])
 
 
 class BackgroundGenerationTests(unittest.TestCase):
