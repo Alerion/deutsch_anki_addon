@@ -30,7 +30,7 @@ Generiere ein JSON-Objekt mit folgenden Feldern:
 
 4. "synonyms": Array von Objekten mit deutschen synonymen Ausdrücken:
    [{"word": "synonymer Ausdruck", "difference": "kurze Erklärung auf Ukrainisch"}]
-   Nur die häufigsten 2-4 synonymen Ausdrücke. Unterschied sehr kurz erklären.
+   Nur die häufigsten 2-4 synonymen Ausdrücke. Vergleiche jeden Ausdruck kurz und direkt mit dem eingegebenen Ausdruck, anstatt ihn nur zu übersetzen. Nenne den konkreten Unterschied in Bedeutung, Register oder typischem Kontext. Auch bei gleicher Bedeutung können die Ausdrücke in verschiedenen Situationen üblich sein. Wenn es in der gemeinten Verwendung keinen relevanten Unterschied gibt, sag ausdrücklich „взаємозамінні“. Gilt das nur für einen Kontext, nenne ihn. Erfinde keine Unterschiede.
 
 5. "additional_info": Array mit hilfreichen Zusatzinformationen auf Ukrainisch. Kann enthalten:
    - Herkunft oder wörtliche Bedeutung des Ausdrucks wenn hilfreich
@@ -49,7 +49,7 @@ Eingabe:
 - Ausdruck: auf jeden Fall
 
 Ausgabe:
-{"ukrainian_translation":"у будь-якому разі, обов'язково","additional_context":"дуже поширене, розмовне","usage_examples":["Ich komme auf jeden Fall zur Party.","Du solltest auf jeden Fall einen Regenschirm mitnehmen.","Auf jeden Fall müssen wir darüber sprechen.","Hast du Lust mitzukommen? — Auf jeden Fall!"],"synonyms":[{"word":"auf alle Fälle","difference":"те саме, трохи формальніше"},{"word":"definitiv","difference":"більш категорично, 'однозначно'"},{"word":"unbedingt","difference":"наголошує на необхідності, 'неодмінно'"}],"additional_info":["Fall = випадок; auf jeden Fall = на кожен випадок → у будь-якому разі","Протилежне: auf keinen Fall — ні в якому разі"]}
+{"ukrainian_translation":"у будь-якому разі, обов'язково","additional_context":"дуже поширене, розмовне","usage_examples":["Ich komme auf jeden Fall zur Party.","Du solltest auf jeden Fall einen Regenschirm mitnehmen.","Auf jeden Fall müssen wir darüber sprechen.","Hast du Lust mitzukommen? — Auf jeden Fall!"],"synonyms":[{"word":"auf alle Fälle","difference":"У значенні «у будь-якому разі» взаємозамінні."},{"word":"definitiv","difference":"більш категорично, 'однозначно'"},{"word":"unbedingt","difference":"наголошує на необхідності, 'неодмінно'"}],"additional_info":["Fall = випадок; auf jeden Fall = на кожен випадок → у будь-якому разі","Протилежне: auf keinen Fall — ні в якому разі"]}
 
 Beispiel 2:
 
@@ -57,7 +57,7 @@ Eingabe:
 - Ausdruck: Bescheid sagen
 
 Ausgabe:
-{"ukrainian_translation":"повідомити, дати знати","additional_context":"дуже поширене","usage_examples":["Sag mir bitte Bescheid, wenn du fertig bist.","Ich sage dir morgen Bescheid.","Kannst du uns Bescheid sagen, ob du kommst?"],"synonyms":[{"word":"informieren","difference":"формальніше, офіційне повідомлення"},{"word":"mitteilen","difference":"формальніше, частіше письмово"},{"word":"Bescheid geben","difference":"те саме, трохи менш поширене"}],"additional_info":["Bescheid wissen — бути в курсі, знати про щось","jdm. Bescheid stoßen — розм. сказати комусь своє невдоволення"]}
+{"ukrainian_translation":"повідомити, дати знати","additional_context":"дуже поширене","usage_examples":["Sag mir bitte Bescheid, wenn du fertig bist.","Ich sage dir morgen Bescheid.","Kannst du uns Bescheid sagen, ob du kommst?"],"synonyms":[{"word":"informieren","difference":"формальніше, офіційне повідомлення"},{"word":"mitteilen","difference":"формальніше, частіше письмово"},{"word":"Bescheid geben","difference":"Взаємозамінні, коли просиш дати знати або обіцяєш повідомити."}],"additional_info":["Bescheid wissen — бути в курсі, знати про щось","jdm. Bescheid stoßen — розм. сказати комусь своє невдоволення"]}
 
 Beispiel 3:
 

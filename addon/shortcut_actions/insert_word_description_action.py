@@ -242,7 +242,7 @@ def _insert_word_description(
 
     # Add Wiktionary URL.
     page_url = escape(details.page.full_url)
-    editor.note["Example"] += f'<a href="{page_url}">{page_url}</a>'
+    editor.note["Example"] += f'<div><br></div><a href="{page_url}">{page_url}</a>'
 
     editor.set_note(editor.note)
 
@@ -306,8 +306,6 @@ def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainResponse) 
 def _generate_back(response: ExplainResponse) -> str:
     back = _format_text_with_parentheses(escape(response.ukrainian_translation))
     if isinstance(response, ExplainWordResponse):
-        if hint := response.back_hint.strip():
-            back += f" · {italic(escape(hint))}"
         contrasts = [word.strip() for word in response.back_contrasts if word.strip()]
         if contrasts:
             label = "синонім" if len(contrasts) == 1 else "синоніми"

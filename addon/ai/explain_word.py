@@ -16,13 +16,13 @@ GOOGLE_MODEL = "gemini-3-flash-preview"
 class Synonym(BaseModel):
     word: str = Field(description="The synonym word.")
     difference: str = Field(
-        description="A brief explanation of how this synonym differs from the original word."
+        description="Contrast with the target term, or say when they are interchangeable."
     )
 
 
 class ExplainResponse(BaseModel):
     ukrainian_translation: str = Field(description="The Ukrainian translation of the word.")
-    additional_context: str = Field(description="Additional context or explanation about the word.")
+    additional_context: str = Field(description="A usage note, not a definition or paraphrase.")
     usage_examples: list[str] = Field(
         description="A list of example sentences demonstrating the usage of the word."
     )
@@ -39,7 +39,6 @@ class BaseNoun(BaseModel):
 
 
 class ExplainWordResponse(ExplainResponse):
-    back_hint: str = Field(default="", description="A short Ukrainian recall cue, if needed.")
     back_contrasts: list[str] = Field(
         default_factory=list,
         max_length=3,

@@ -1,7 +1,9 @@
 import json
+import re
 import unittest
 from unittest.mock import Mock, patch
 
+from addon import wiktionary
 from addon.ai.explain_word import (
     ExplainResponse,
     explain_phrase_with_ai,
@@ -23,7 +25,7 @@ class WordHintTests(unittest.TestCase):
     def test_renders_only_recall_hints_on_back(self):
         output = RESPONSE.model_dump() | {
             "synonyms": [{"word": "bestellen", "difference": "замовити"}],
-            "back_hint": "офіційно",
+            "ukrainian_translation": "доручити (офіційно), уповноважити",
             "back_contrasts": ["übertragen & zuweisen"],
             "memory_hint": "Уяви <завдання> на папері.",
             "base_noun": {
@@ -35,7 +37,10 @@ class WordHintTests(unittest.TestCase):
         word = explain_word_with_ai("beauftragen", None, lambda _: json.dumps(output))
         back = action._generate_back(word)
         self.assertIn("доручити", back)
-        self.assertIn("офіційно", back)
+        self.assertTrue(
+            re.sub(r"<[^>]+>", "", back).startswith("доручити (офіційно), уповноважити")
+        )
+        self.assertNotIn(" · ", back)
         self.assertIn("[синонім: <b>übertragen &amp; zuweisen</b>]", back)
         self.assertNotIn("bestellen", back)
         self.assertNotIn("Auftrag", back)
@@ -54,6 +59,16 @@ class WordHintTests(unittest.TestCase):
         self.assertIn(
             'Уяви &lt;завдання&gt; на папері.</div><br><span class="additional-info-label">',
             editor.note["Example"],
+        )
+
+    @patch.object(action, "showInfo")
+    def test_word_example_has_blank_line_before_wiktionary_link(self, _show_info):
+        editor = Mock(note={"Info": ""})
+        url = "https://de.wiktionary.org/wiki/benachbart"
+        details = action.WordDetails(wiktionary.Page(1, url), "", None, None)
+        action._insert_word_description(editor, "benachbart", RESPONSE, details)
+        self.assertTrue(
+            editor.note["Example"].endswith(f'<div><br></div><a href="{url}">{url}</a>')
         )
 
     def test_drops_contrasts_that_reveal_the_spelling(self):
