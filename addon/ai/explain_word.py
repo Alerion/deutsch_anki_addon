@@ -1,10 +1,11 @@
-from functools import cache
+from collections.abc import Callable, Mapping
+from functools import cache, partial
 
-from aqt import mw
 from google import genai
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from ..enums import SpeechPart
+from .pi_backend import get_pi_generator
 from .prompt_utils import load_prompt_template_from_file, replace_promt_placeholder
 
 GOOGLE_MODEL = "gemini-3-flash-preview"
@@ -29,43 +30,53 @@ class ExplainWordResponse(BaseModel):
     )
 
 
-def explain_phrase_with_ai(phrase: str) -> ExplainWordResponse:
-    explain_phrase_prompt_template = get_explain_phrase_prompt()
-    explain_phrase_prompt = explain_phrase_prompt_template % {"phrase": phrase}
-
-    response = get_genai_client().models.generate_content(
-        model=GOOGLE_MODEL,
-        config=genai.types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_json_schema=ExplainWordResponse.model_json_schema(),
-            temperature=0.7,
-        ),
-        contents=explain_phrase_prompt,
-    )
-
-    return ExplainWordResponse.model_validate_json(response.text or "")
+def get_generator(config: Mapping[str, object]) -> Callable[[str], str]:
+    provider = config.get("AI_PROVIDER", "pi")
+    if provider == "pi":
+        return get_pi_generator(config)
+    if provider == "gemini":
+        api_key = config.get("GENAI_API_KEY")
+        if not isinstance(api_key, str) or not api_key:
+            raise ValueError("GenAI API key is not set in the add-on config.")
+        return partial(_generate_with_gemini, api_key)
+    raise ValueError('AI_PROVIDER must be "pi" or "gemini".')
 
 
-def explain_word_with_ai(word: str, part_of_speech: SpeechPart | None) -> ExplainWordResponse:
-    explain_word_prompt_template = get_explain_word_prompt()
-    explain_word_prompt_params = {
+def explain_phrase_with_ai(phrase: str, generate: Callable[[str], str]) -> ExplainWordResponse:
+    prompt = get_explain_phrase_prompt() % {"phrase": phrase}
+    return _validate_response(generate(prompt))
+
+
+def explain_word_with_ai(
+    word: str, part_of_speech: SpeechPart | None, generate: Callable[[str], str]
+) -> ExplainWordResponse:
+    prompt = get_explain_word_prompt() % {
         "word": word,
         "part_of_speech": part_of_speech.value if part_of_speech else "undefined",
     }
-    explain_word_prompt = explain_word_prompt_template % explain_word_prompt_params
+    return _validate_response(generate(prompt))
 
-    response = get_genai_client().models.generate_content(
+
+def _validate_response(response: str) -> ExplainWordResponse:
+    try:
+        return ExplainWordResponse.model_validate_json(response)
+    except ValidationError as exc:
+        raise ValueError(
+            "AI did not return valid card JSON. Try generating the card again."
+        ) from exc
+
+
+def _generate_with_gemini(api_key: str, prompt: str) -> str:
+    response = _get_genai_client(api_key).models.generate_content(
         model=GOOGLE_MODEL,
         config=genai.types.GenerateContentConfig(
             response_mime_type="application/json",
             response_json_schema=ExplainWordResponse.model_json_schema(),
             temperature=0.7,
         ),
-        contents=explain_word_prompt,
+        contents=prompt,
     )
-
-    generate_sentence_response = ExplainWordResponse.model_validate_json(response.text or "")
-    return generate_sentence_response
+    return response.text or ""
 
 
 @cache
@@ -79,13 +90,5 @@ def get_explain_phrase_prompt() -> str:
 
 
 @cache
-def get_genai_client() -> genai.Client:
-    config = mw.addonManager.getConfig(__name__)
-    if config is None:
-        raise ValueError("Config is not available")
-
-    api_key = config.get("GENAI_API_KEY", "")
-    if not api_key:
-        raise ValueError("GenAI API key is not set in the addon configuration")
-    client = genai.Client(api_key=api_key)
-    return client
+def _get_genai_client(api_key: str) -> genai.Client:
+    return genai.Client(api_key=api_key)

@@ -16,6 +16,7 @@ class Page:
 # https://www.mediawiki.org/wiki/API:Query
 SEARCH_URL = "https://de.wiktionary.org/w/api.php"
 HEADERS = {"User-Agent": "AnkiAddonBot https://github.com/Alerion/anki-de-translation-addon"}
+REQUEST_TIMEOUT = 15
 
 
 def find_word_page(word: str) -> Page | None:
@@ -26,12 +27,14 @@ def find_word_page(word: str) -> Page | None:
         "inprop": "url",
         "titles": word,
     }
-    response = requests.get(SEARCH_URL, params, headers=HEADERS).json()
+    response = requests.get(SEARCH_URL, params, headers=HEADERS, timeout=REQUEST_TIMEOUT).json()
     pages = response["query"]["pages"]
     if not pages:
         return None
 
     page_item = list(pages.values())[0]
+    if "missing" in page_item:
+        return None
 
     return Page(
         page_id=page_item["pageid"],
@@ -48,9 +51,9 @@ def get_page_wikitext(page_id: int) -> str:
         "action": "parse",
         "format": "json",
         "prop": "wikitext",
-        "pageid": page_id,
+        "pageid": str(page_id),
     }
-    response = requests.get(PAGE_URL, params, headers=HEADERS).json()
+    response = requests.get(PAGE_URL, params, headers=HEADERS, timeout=REQUEST_TIMEOUT).json()
     wikitext = response["parse"]["wikitext"]["*"]
     assert isinstance(wikitext, str)
     return wikitext
@@ -68,8 +71,11 @@ def get_file_url(file_name: str) -> str | None:
         "iiprop": "url",
         "titles": f"File:{file_name}",
     }
-    response = requests.get(FILES_URL, params, headers=HEADERS).json()
-    pages = list(response["query"]["pages"].values())
+    response = requests.get(FILES_URL, params, headers=HEADERS, timeout=REQUEST_TIMEOUT)
+    response.raise_for_status()
+    pages = list(response.json()["query"]["pages"].values())
+    if not pages or not pages[0].get("imageinfo"):
+        return None
     imageinfo = pages[0]["imageinfo"][0]
     image_url = imageinfo["url"]
     assert isinstance(image_url, str)

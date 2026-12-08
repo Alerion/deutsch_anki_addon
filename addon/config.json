@@ -1,5 +1,8 @@
 {
     "INSERT_TRANSLATION": false,
     "DEEPL_AUTH_KEY": "",
+    "AI_PROVIDER": "pi",
+    "PI_COMMAND": [],
+    "PI_MODEL": "openai-codex/gpt-5.6-luna",
     "GENAI_API_KEY": ""
 }

@@ -1,14 +1,24 @@
+import json
 import re
-import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from html import escape
+from weakref import WeakSet
 
 import aqt.editor
 from aqt import mw
-from aqt.utils import showInfo
+from aqt.operations import QueryOp
+from aqt.utils import showInfo, showWarning, tooltip
+from requests import RequestException
 
 from .. import wiktionary
-from ..ai.explain_word import ExplainWordResponse, explain_phrase_with_ai, explain_word_with_ai
+from ..ai.explain_word import (
+    ExplainWordResponse,
+    explain_phrase_with_ai,
+    explain_word_with_ai,
+    get_generator,
+)
 from ..card_html import (
-    GENDER_TO_ARTICLE,
     GENDER_TO_TEXT,
     SPEECH_PART_TO_TEXT,
     bold,
@@ -17,15 +27,29 @@ from ..card_html import (
 )
 from ..enums import SpeechPart
 
+_generating: WeakSet[aqt.editor.Editor] = WeakSet()
+
+
+@dataclass
+class WordDetails:
+    page: wiktionary.Page
+    wikitext: str
+    speech_part: SpeechPart | None
+    audio_url: str | None
+
 
 def insert_word_description(editor: aqt.editor.Editor) -> None:
-    start_time = time.time()
+    if editor in _generating:
+        tooltip("Already generating a card…", parent=editor.widget)
+        return
+
     config = mw.addonManager.getConfig(__name__)
     if config is None:
         showInfo("Config is not available")
         return
 
-    if editor.note is None:
+    note = editor.note
+    if note is None:
         showInfo("No note found in editor")
         return
 
@@ -40,21 +64,60 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
         showInfo("No word found in clipboard")
         return
 
+    def failure(error: Exception) -> None:
+        _generating.discard(editor)
+        if editor.note is note:
+            showWarning(str(error), parent=editor.widget, textFormat="plain")
+
+    try:
+        generate = get_generator(config)
+    except ValueError as exc:
+        failure(exc)
+        return
+
+    original_fields = note.fields.copy()
     is_phrase = len(text.split()) > 1
+    speech_part = None if is_phrase else get_speech_part_from_text(note["Info"])
 
-    if is_phrase:
-        _insert_phrase_description(editor, text)
-    else:
-        _insert_word_description(editor, text, clipboard)
+    def generate_description() -> tuple[ExplainWordResponse, WordDetails | None]:
+        if is_phrase:
+            return explain_phrase_with_ai(text, generate), None
+        return _prepare_word(text, speech_part, generate)
 
-    print(f"Total time: {time.time() - start_time:.2f} seconds")
+    def success(result: tuple[ExplainWordResponse, WordDetails | None]) -> None:
+        _generating.discard(editor)
+
+        def apply() -> None:
+            if editor.note is not note:
+                return
+            if note.fields != original_fields:
+                showInfo("The note changed while generating the card. Run the shortcut again.")
+                return
+            response, details = result
+            if details is None:
+                _insert_phrase_description(editor, text, response)
+            else:
+                _insert_word_description(editor, text, response, details)
+
+        if editor.note is note:
+            editor.call_after_note_saved(apply, keepFocus=True)
+
+    _generating.add(editor)
+    tooltip("Generating card…", parent=editor.widget)
+    (
+        QueryOp(parent=editor.widget, op=lambda _: generate_description(), success=success)
+        .without_collection()
+        .failure(failure)
+        .run_in_background()
+    )
 
 
-def _insert_phrase_description(editor: aqt.editor.Editor, phrase: str) -> None:
+def _insert_phrase_description(
+    editor: aqt.editor.Editor, phrase: str, ai_response: ExplainWordResponse
+) -> None:
+    assert editor.note is not None
     editor.note["Front"] = ""
     editor.note["Example"] = ""
-
-    ai_response: ExplainWordResponse = explain_phrase_with_ai(phrase)
 
     # Add translation.
     editor.note["Back"] = _generate_back(ai_response)
@@ -65,33 +128,41 @@ def _insert_phrase_description(editor: aqt.editor.Editor, phrase: str) -> None:
     editor.set_note(editor.note)
 
     # Insert phrase
-    html = f"<h2>{phrase}</h2>"
-    editor.web.eval(f"setFormat('insertHTML', '{html}')")
+    html = f"<h2>{escape(phrase)}</h2>"
+    editor.web.eval(f"setFormat('insertHTML', {json.dumps(html)})")
 
 
-def _insert_word_description(editor: aqt.editor.Editor, word: str, clipboard: object) -> None:
-    word_to_translate = word
-
+def _prepare_word(
+    word: str, speech_part: SpeechPart | None, generate: Callable[[str], str]
+) -> tuple[ExplainWordResponse, WordDetails]:
     page = wiktionary.find_word_page(word)
     if not page:
-        showInfo(f"Page not found for word '{word}'")
-        return
+        raise ValueError(f"Page not found for word '{word}'")
 
     wikitext = wiktionary.get_page_wikitext(page.page_id)
     if not wikitext:
-        showInfo(f"No wikitext found for: {word}")
-        return
+        raise ValueError(f"No wikitext found for: {word}")
 
-    # Set speech part into Info.
-    speech_part = get_speech_part_from_text(editor.note["Info"])
-    if not speech_part:
-        speech_part = wiktionary.get_speech_part_from_wikitext(wikitext)
-        if speech_part in SPEECH_PART_TO_TEXT:
-            editor.note["Info"] = SPEECH_PART_TO_TEXT[speech_part]
+    speech_part = speech_part or wiktionary.get_speech_part_from_wikitext(wikitext)
+    response = explain_word_with_ai(word, speech_part, generate)
+    try:
+        audio_url = wiktionary.get_audio_url_from_wikitext(wikitext)
+    except RequestException:
+        audio_url = None
+    return response, WordDetails(page, wikitext, speech_part, audio_url)
+
+
+def _insert_word_description(
+    editor: aqt.editor.Editor, word: str, ai_response: ExplainWordResponse, details: WordDetails
+) -> None:
+    assert editor.note is not None
+    wikitext = details.wikitext
+    speech_part = details.speech_part
+    if speech_part in SPEECH_PART_TO_TEXT and not get_speech_part_from_text(editor.note["Info"]):
+        editor.note["Info"] = SPEECH_PART_TO_TEXT[speech_part]
 
     editor.note["Front"] = ""
     editor.note["Example"] = ""
-    ai_response: ExplainWordResponse = explain_word_with_ai(word, speech_part)
 
     # Add translation.
     editor.note["Back"] = _generate_back(ai_response)
@@ -103,7 +174,6 @@ def _insert_word_description(editor: aqt.editor.Editor, word: str, clipboard: ob
         gender = wiktionary.get_gender_from_wikitext(wikitext)
         if gender:
             article_text = GENDER_TO_TEXT[gender]
-            word_to_translate = f"{GENDER_TO_ARTICLE[gender]} {word_to_translate}"
 
         # Set Example field.
         plural = wiktionary.get_plural_from_wikitext(wikitext)
@@ -137,39 +207,34 @@ def _insert_word_description(editor: aqt.editor.Editor, word: str, clipboard: ob
     _append_ai_details(editor, ai_response)
 
     # Add Wiktionary URL.
-    editor.note["Example"] += f'<a href="{page.full_url}">{page.full_url}</a>'
+    page_url = escape(details.page.full_url)
+    editor.note["Example"] += f'<a href="{page_url}">{page_url}</a>'
 
     editor.set_note(editor.note)
 
-    # Load IPA
-    ipa = wiktionary.get_ipa_from_wikitext(wikitext)
+    ipa = escape(wiktionary.get_ipa_from_wikitext(wikitext) or "")
+    html = f"<h2>{article_text}{escape(word)}</h2>[{ipa}]"
+    editor.web.eval(f"setFormat('insertHTML', {json.dumps(html)})")
 
-    # Insert word
-    html = f"<h2>{article_text}{word.strip()}</h2>[{ipa}]"
-    editor.web.eval(f"setFormat('insertHTML', '{html}')")
-
-    # Insert audio
-    audio_url = wiktionary.get_audio_url_from_wikitext(wikitext)
-    if audio_url:
-        audio_url = f"\n{audio_url}"
-        clipboard.setText(audio_url)
-        # Trigger audio paste, so Anki can replace with proper tag.
-        editor.onPaste()
-        clipboard.setText(word)
-    else:
+    if not details.audio_url:
         showInfo(f"Audio file was not found for: {word}")
+        return
+
+    # Use Anki's media-paste path without replacing the user's clipboard.
+    editor.doPaste(f"<br>{editor.urlToLink(details.audio_url)}", internal=True)
 
 
 def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainWordResponse) -> None:
+    assert editor.note is not None
     if ai_response.additional_context:
         if editor.note["Example"]:
             editor.note["Example"] += "<br><br>"
-        editor.note["Example"] += italic(ai_response.additional_context)
+        editor.note["Example"] += italic(escape(ai_response.additional_context))
 
     # Add examples.
     editor.note["Example"] += '<ul class="examples">'
     for usage_example in ai_response.usage_examples:
-        editor.note["Example"] += f"<li>{usage_example}</li>"
+        editor.note["Example"] += f"<li>{escape(usage_example)}</li>"
     editor.note["Example"] += "</ul>"
 
     # Add synonyms.
@@ -179,7 +244,7 @@ def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainWordRespon
         )
         for synonym in ai_response.synonyms:
             editor.note["Example"] += (
-                f"<li>{bold(synonym.word)} - {italic(synonym.difference)}</li>"
+                f"<li>{bold(escape(synonym.word))} - {italic(escape(synonym.difference))}</li>"
             )
         editor.note["Example"] += "</ul>"
 
@@ -190,12 +255,14 @@ def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainWordRespon
             '<ul class="additional-info-list">'
         )
         for info in ai_response.additional_info:
-            editor.note["Example"] += f"<li>{info}</li>"
+            editor.note["Example"] += f"<li>{escape(info)}</li>"
         editor.note["Example"] += "</ul>"
 
 
 def _generate_back(explain_word_with_ai_response: ExplainWordResponse) -> str:
-    back = _format_text_with_parentheses(explain_word_with_ai_response.ukrainian_translation)
+    back = _format_text_with_parentheses(
+        escape(explain_word_with_ai_response.ukrainian_translation)
+    )
     return back
 
 
