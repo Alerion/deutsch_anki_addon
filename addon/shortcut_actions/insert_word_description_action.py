@@ -26,6 +26,7 @@ from ..card_html import (
     italic,
 )
 from ..enums import SpeechPart
+from .insert_audio_action import insert_downloaded_audio
 
 _generating: WeakSet[aqt.editor.Editor] = WeakSet()
 
@@ -35,7 +36,7 @@ class WordDetails:
     page: wiktionary.Page
     wikitext: str
     speech_part: SpeechPart | None
-    audio_url: str | None
+    audio: tuple[str, bytes] | None
 
 
 def insert_word_description(editor: aqt.editor.Editor) -> None:
@@ -145,11 +146,14 @@ def _prepare_word(
 
     speech_part = speech_part or wiktionary.get_speech_part_from_wikitext(wikitext)
     response = explain_word_with_ai(word, speech_part, generate)
+    audio = None
     try:
-        audio_url = wiktionary.get_audio_url_from_wikitext(wikitext)
+        audio_name = wiktionary.get_audio_file_name_from_wikitext(wikitext)
+        if audio_name and (audio_url := wiktionary.get_file_url(audio_name)):
+            audio = audio_name, wiktionary.download_audio_file(audio_url)
     except RequestException:
-        audio_url = None
-    return response, WordDetails(page, wikitext, speech_part, audio_url)
+        pass
+    return response, WordDetails(page, wikitext, speech_part, audio)
 
 
 def _insert_word_description(
@@ -216,12 +220,10 @@ def _insert_word_description(
     html = f"<h2>{article_text}{escape(word)}</h2>[{ipa}]"
     editor.web.eval(f"setFormat('insertHTML', {json.dumps(html)})")
 
-    if not details.audio_url:
-        showInfo(f"Audio file was not found for: {word}")
+    if details.audio is None:
+        showInfo(f"Audio file was not available for: {word}")
         return
-
-    # Use Anki's media-paste path without replacing the user's clipboard.
-    editor.doPaste(f"<br>{editor.urlToLink(details.audio_url)}", internal=True)
+    insert_downloaded_audio(editor, *details.audio, prefix="<br>")
 
 
 def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainWordResponse) -> None:

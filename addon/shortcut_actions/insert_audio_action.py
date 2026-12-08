@@ -1,4 +1,7 @@
+import json
+
 import aqt.editor
+import requests
 from aqt.utils import showInfo
 
 from .. import wiktionary
@@ -25,12 +28,41 @@ def insert_audio(editor: aqt.editor.Editor) -> None:
         showInfo(f"No wikitext found for: {word}")
         return
 
-    audio_url = wiktionary.get_audio_url_from_wikitext(wikitext)
-    if not audio_url:
-        showInfo(f"Audio file was not found for: {word}")
-        return
+    insert_audio_from_wikitext(editor, word, wikitext)
 
-    clipboard.setText(audio_url)
-    # Trigger audio paste, so Anki can replace with proper tag.
-    editor.onPaste()
-    clipboard.setText(word)
+
+def insert_audio_from_wikitext(
+    editor: aqt.editor.Editor,
+    word: str,
+    wikitext: str,
+    *,
+    prefix: str = "",
+) -> bool:
+    audio_file_name = wiktionary.get_audio_file_name_from_wikitext(wikitext)
+    if not audio_file_name:
+        showInfo(f"Audio file was not found for: {word}")
+        return False
+
+    audio_url = wiktionary.get_file_url(audio_file_name)
+    if not audio_url:
+        showInfo(f"Audio file URL was not found for: {word}")
+        return False
+
+    try:
+        audio_data = wiktionary.download_audio_file(audio_url)
+    except requests.RequestException as exc:
+        showInfo(f"Failed to download audio for '{word}': {exc}")
+        return False
+
+    insert_downloaded_audio(editor, audio_file_name, audio_data, prefix=prefix)
+    return True
+
+
+def insert_downloaded_audio(
+    editor: aqt.editor.Editor, audio_file_name: str, audio_data: bytes, *, prefix: str = ""
+) -> None:
+    stored_audio_file_name = editor.mw.col.media.write_data(audio_file_name, audio_data)
+    sound_tag = f"[sound:{stored_audio_file_name}]"
+    if prefix:
+        sound_tag = f"{prefix} {sound_tag}"
+    editor.web.eval(f"setFormat('inserthtml', {json.dumps(sound_tag)});")

@@ -109,7 +109,7 @@ def get_best_audio_match(matches: list[re.Match[str]]) -> str | None:
 AUSSPRACHE_RE = re.compile(r"\{\{Aussprache\}\}(?P<aussprache>.*?)\n\{\{[^{]+\}\}", re.DOTALL)
 
 
-def get_audio_url_from_wikitext(wikitext: str) -> str | None:
+def get_audio_file_name_from_wikitext(wikitext: str) -> str | None:
     match = AUSSPRACHE_RE.search(wikitext)
     if not match:
         return None
@@ -118,7 +118,11 @@ def get_audio_url_from_wikitext(wikitext: str) -> str | None:
 
     if not matches:
         return None
-    audio_file_name = get_best_audio_match(matches)
+    return get_best_audio_match(matches)
+
+
+def get_audio_url_from_wikitext(wikitext: str) -> str | None:
+    audio_file_name = get_audio_file_name_from_wikitext(wikitext)
     if not audio_file_name:
         return None
 
@@ -127,6 +131,12 @@ def get_audio_url_from_wikitext(wikitext: str) -> str | None:
         print(f"Audio file URL was not found for file: {audio_file_name}")
         return None
     return audio_file_url
+
+
+def download_audio_file(url: str) -> bytes:
+    response = requests.get(url, headers=HEADERS, timeout=REQUEST_TIMEOUT)
+    response.raise_for_status()
+    return response.content
 
 
 IPA_RE = re.compile(r"\{\{Lautschrift\|(.*?)\}\}")
