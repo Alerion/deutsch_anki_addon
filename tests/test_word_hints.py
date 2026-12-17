@@ -104,19 +104,33 @@ class WordHintTests(unittest.TestCase):
             explain_word_with_ai("morgig", None, lambda _: json.dumps(result))
 
     @patch.object(action, "showInfo")
-    def test_word_examples_precede_forms_and_wiktionary_link(self, _show_info):
+    def test_noun_forms_precede_examples(self, _show_info):
         editor = Mock(note={"Info": ""})
-        url = "https://de.wiktionary.org/wiki/Auftrag"
-        wikitext = "Genus=m\nNominativ Plural=Aufträge\nGenitiv Singular=Auftrags"
+        url = "https://de.wiktionary.org/wiki/Erbrechen"
+        wikitext = "Genus=n\nNominativ Plural=-\nGenitiv Singular=Erbrechens"
         details = action.WordDetails(wiktionary.Page(1, url), wikitext, SpeechPart.NOUN, None)
-        response = RESPONSE.model_copy(
-            update={"usage_examples": ["Wir haben den Auftrag erhalten."]}
-        )
-        action._insert_word_description(editor, "Auftrag", response, details)
+        response = RESPONSE.model_copy(update={"usage_examples": ["Das Erbrechen hat aufgehört."]})
+        action._insert_word_description(editor, "Erbrechen", response, details)
         example = editor.note["Example"]
-        self.assertTrue(example.startswith('<ul class="examples"><li>Wir haben den Auftrag'))
-        self.assertIn('<span class="plural-value">Aufträge</span>', example)
+        self.assertTrue(example.startswith('<span class="plural-label">plural:</span>'))
+        self.assertIn('<span class="plural-value">-</span>', example)
+        self.assertIn(
+            '<span class="genitive-value">Erbrechens</span><ul class="examples">', example
+        )
         self.assertTrue(example.endswith(f'<div><br></div><a href="{url}">{url}</a>'))
+
+    @patch.object(action, "showInfo")
+    def test_verb_forms_precede_examples(self, _show_info):
+        editor = Mock(note={"Info": ""})
+        url = "https://de.wiktionary.org/wiki/ankommen"
+        wikitext = "Präteritum_ich=kam an\nPartizip II=angekommen\nHilfsverb=sein"
+        details = action.WordDetails(wiktionary.Page(1, url), wikitext, SpeechPart.VERB, None)
+        response = RESPONSE.model_copy(update={"usage_examples": ["Der Zug kommt gleich an."]})
+        action._insert_word_description(editor, "ankommen", response, details)
+        example = editor.note["Example"]
+        self.assertTrue(example.startswith('<span class="prateritum-label">Präteritum:</span>'))
+        self.assertIn('<span class="partizip2-value">angekommen</span>', example)
+        self.assertIn('<span class="hilfsverb-value">sein</span><ul class="examples">', example)
 
     def test_drops_contrasts_that_reveal_the_spelling(self):
         output = RESPONSE.model_dump() | {

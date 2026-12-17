@@ -258,9 +258,13 @@ def _insert_word_description(
 
 def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainResponse) -> None:
     assert editor.note is not None
+    if ai_response.usage_examples:
+        items = "".join(f"<li>{escape(example)}</li>" for example in ai_response.usage_examples)
+        editor.note["Example"] += f'<ul class="examples">{items}</ul>'
+    elif ai_response.additional_context and editor.note["Example"]:
+        editor.note["Example"] += "<br><br>"
+
     if ai_response.additional_context:
-        if editor.note["Example"]:
-            editor.note["Example"] += "<br><br>"
         editor.note["Example"] += italic(escape(ai_response.additional_context))
 
     if isinstance(ai_response, ExplainWordResponse) and ai_response.related_words:
@@ -307,10 +311,6 @@ def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainResponse) 
         for info in ai_response.additional_info:
             editor.note["Example"] += f"<li>{escape(info)}</li>"
         editor.note["Example"] += "</ul>"
-
-    if ai_response.usage_examples:
-        items = "".join(f"<li>{escape(example)}</li>" for example in ai_response.usage_examples)
-        editor.note["Example"] = f'<ul class="examples">{items}</ul>' + editor.note["Example"]
 
 
 def _generate_back(response: ExplainResponse) -> str:
