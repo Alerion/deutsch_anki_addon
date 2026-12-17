@@ -38,7 +38,18 @@ class BaseNoun(BaseModel):
     ukrainian_translation: str
 
 
+class RelatedWord(BaseModel):
+    word: str = Field(description="A useful German antonym or a nearby term, not a synonym.")
+    relation: Literal["antonym", "comparison"]
+    explanation: str = Field(description="Ukrainian translation and, if needed, a short contrast.")
+
+
 class ExplainWordResponse(ExplainResponse):
+    related_words: list[RelatedWord] = Field(
+        default_factory=list,
+        max_length=2,
+        description="Vocabulary to learn alongside the target word after answering.",
+    )
     back_contrasts: list[str] = Field(
         default_factory=list,
         max_length=3,

@@ -263,11 +263,17 @@ def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainResponse) 
             editor.note["Example"] += "<br><br>"
         editor.note["Example"] += italic(escape(ai_response.additional_context))
 
-    # Add examples.
-    editor.note["Example"] += '<ul class="examples">'
-    for usage_example in ai_response.usage_examples:
-        editor.note["Example"] += f"<li>{escape(usage_example)}</li>"
-    editor.note["Example"] += "</ul>"
+    if isinstance(ai_response, ExplainWordResponse) and ai_response.related_words:
+        editor.note["Example"] += (
+            '<div class="related-words"><span class="related-words-label">'
+            'Пов’язані слова:</span><ul class="related-words-list">'
+        )
+        for related in ai_response.related_words:
+            label = "Протилежне" if related.relation == "antonym" else "Для порівняння"
+            editor.note["Example"] += (
+                f"<li>{label}: {bold(escape(related.word))} — {escape(related.explanation)}</li>"
+            )
+        editor.note["Example"] += "</ul></div>"
 
     # Add synonyms.
     if ai_response.synonyms:
@@ -301,6 +307,10 @@ def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainResponse) 
         for info in ai_response.additional_info:
             editor.note["Example"] += f"<li>{escape(info)}</li>"
         editor.note["Example"] += "</ul>"
+
+    if ai_response.usage_examples:
+        items = "".join(f"<li>{escape(example)}</li>" for example in ai_response.usage_examples)
+        editor.note["Example"] = f'<ul class="examples">{items}</ul>' + editor.note["Example"]
 
 
 def _generate_back(response: ExplainResponse) -> str:
