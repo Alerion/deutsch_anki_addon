@@ -9,10 +9,12 @@ Eingabe:
 - Pflichtsynonyme: {{required_synonyms}}
 - Höchstzahl zusätzlicher Synonyme: {{optional_count}}
 
-Gib ein JSON-Objekt mit genau einem Feld aus: `{"synonyms":[{"word":"...","difference":"..."}]}`.
+Gib ein JSON-Objekt mit `synonyms` in dieser Form aus: `{"synonyms":[{"word":"...","difference":"..."}]}`.
 
 - Nimm jedes Pflichtsynonym genau einmal und unverändert in `word` auf. Diese Wörter stehen bereits als Hinweise auf der Abfrageseite und müssen hier erklärt werden. Sie zählen nicht zur Höchstzahl zusätzlicher Synonyme.
 - Ergänze nur dann weitere Synonyme, wenn sie geläufig, für eine der abgefragten Bedeutungen hilfreich und von derselben Wortart sind. Die Höchstzahl kann auch 0 sein. Keine Wiederholungen, Antonyme, bloßen Themenassoziationen oder bereits als verwandte Wörter erklärten Begriffe. Seltene Wörter sind kein Füllmaterial.
 - Gib in `difference` kurz auf Ukrainisch an, was das Synonym in der gemeinten Lesart bedeutet und wie es sich direkt vom Zielwort unterscheidet. Nenne den konkreten Unterschied in Bedeutung, Register, typischer Situation, Wortverbindung oder Konstruktion. Beispiel für `angrenzend` im Vergleich zu `benachbart`: „angrenzend — суміжний, безпосередньо межує; benachbart може означати просто поруч.“ Wenn sie ohne relevanten Unterschied austauschbar sind, sage „взаємозамінні“ und nenne den Kontext. Erfinde keine Unterschiede.
+
+{{memory_instructions}}
 
 Antworte nur mit dem JSON-Objekt, ohne Markdown oder zusätzlichen Text.

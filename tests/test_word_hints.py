@@ -21,12 +21,14 @@ RESPONSE = ExplainResponse(
     additional_info=["jemanden mit etwas beauftragen — доручити комусь щось"],
 )
 WORD_CONTENT = RESPONSE.model_dump(exclude={"synonyms"})
+WORD_STUDY = {"synonyms": [], "base_noun": None, "memory_hint": ""}
 
 
-def word_generator(content, *synonym_batches):
+def word_generator(content, synonyms=None, *synonym_retries, **memory_aids):
+    study = WORD_STUDY | {"synonyms": synonyms or []} | memory_aids
     return Mock(
-        side_effect=[json.dumps(content)]
-        + [json.dumps({"synonyms": batch}) for batch in (synonym_batches or ([],))]
+        side_effect=[json.dumps(content), json.dumps(study)]
+        + [json.dumps({"synonyms": batch}) for batch in synonym_retries]
     )
 
 
@@ -35,12 +37,6 @@ class WordHintTests(unittest.TestCase):
         output = WORD_CONTENT | {
             "ukrainian_translation": "доручити (офіційно), уповноважити",
             "back_contrasts": ["übertragen & zuweisen"],
-            "memory_hint": "Уяви <завдання> на папері.",
-            "base_noun": {
-                "article": "der",
-                "noun": "Auftrag",
-                "ukrainian_translation": "доручення",
-            },
         }
         generate = word_generator(
             output,
@@ -48,12 +44,16 @@ class WordHintTests(unittest.TestCase):
                 {"word": "übertragen & zuweisen", "difference": "Передати чи призначити завдання."},
                 {"word": "bestellen", "difference": "замовити"},
             ],
+            memory_hint="Уяви <завдання> на папері.",
+            base_noun={"article": "der", "noun": "Auftrag", "ukrainian_translation": "доручення"},
         )
         word = explain_word_with_ai("beauftragen", SpeechPart.VERB, generate)
         self.assertEqual(generate.call_count, 2)
-        synonyms_prompt = generate.call_args.args[0]
-        self.assertIn('Pflichtsynonyme: ["übertragen & zuweisen"]', synonyms_prompt)
-        self.assertIn("доручити (офіційно), уповноважити", synonyms_prompt)
+        study_prompt = generate.call_args.args[0]
+        self.assertIn('Pflichtsynonyme: ["übertragen & zuweisen"]', study_prompt)
+        self.assertIn("доручити (офіційно), уповноважити", study_prompt)
+        self.assertIn("Klangassoziation", study_prompt)
+        self.assertNotIn("memory_hint", generate.call_args_list[0].args[0])
         back = action._generate_back(word)
         self.assertIn("доручити", back)
         self.assertTrue(
@@ -71,8 +71,15 @@ class WordHintTests(unittest.TestCase):
         self.assertIn("bestellen", example)
         self.assertIn("übertragen &amp; zuweisen", example)
         self.assertIn("Передати чи призначити завдання.", example)
-        self.assertIn("der Auftrag — доручення", example)
-        self.assertNotIn("Уяви", example)
+        memory_block = example.split('<div class="memory-hint">', 1)[1]
+        self.assertIn("Як запам’ятати:", memory_block)
+        self.assertIn("der Auftrag — доручення", memory_block)
+        self.assertIn("Уяви &lt;завдання&gt; на папері.", memory_block)
+
+        editor.note["Example"] = ""
+        action._append_ai_details(editor, word.model_copy(update={"memory_hint": ""}))
+        self.assertIn("der Auftrag — доручення", editor.note["Example"])
+        self.assertNotIn("Уяви", editor.note["Example"])
 
         editor.note["Example"] = ""
         action._append_ai_details(editor, word.model_copy(update={"base_noun": None}))
@@ -99,7 +106,6 @@ class WordHintTests(unittest.TestCase):
         output = WORD_CONTENT | {
             "ukrainian_translation": "завтрашній",
             "usage_examples": ["Die gestrige Sitzung fiel aus, aber die morgige findet statt."],
-            "memory_hint": "morgig = morgen (завтра) + -ig.",
             "related_words": [
                 {"word": "gestrig", "relation": "antonym", "explanation": "вчорашній"},
                 {
@@ -109,7 +115,8 @@ class WordHintTests(unittest.TestCase):
                 },
             ],
         }
-        word = explain_word_with_ai("morgig", None, word_generator(output))
+        generate = word_generator(output, memory_hint="morgig = morgen (завтра) + -ig.")
+        word = explain_word_with_ai("morgig", None, generate)
         back = action._generate_back(word)
         self.assertNotIn("gestrig", back)
         self.assertNotIn("zukünftig", back)
@@ -190,11 +197,14 @@ class WordHintTests(unittest.TestCase):
                 {"word": "feuern", "difference": "розмовне: звільнити з роботи"},
                 {"word": "rauswerfen", "difference": "розмовне: вигнати, звільнити"},
             ],
+            memory_hint="lassen — відпускати, ent- вказує на усунення.",
         )
         word = explain_word_with_ai("entlassen", None, generate)
         self.assertEqual(generate.call_count, 3)
         self.assertIn('Pflichtsynonyme: ["feuern", "rauswerfen"]', generate.call_args.args[0])
         self.assertIn("Höchstzahl zusätzlicher Synonyme: 0", generate.call_args.args[0])
+        self.assertNotIn("memory_hint", generate.call_args.args[0])
+        self.assertEqual(word.memory_hint, "lassen — відпускати, ent- вказує на усунення.")
         self.assertEqual(word.back_contrasts, ["kündigen", "feuern", "rauswerfen"])
         self.assertEqual(
             [synonym.word for synonym in word.synonyms],
@@ -229,24 +239,25 @@ class WordHintTests(unittest.TestCase):
         action._append_ai_details(phrase_editor, phrase)
         self.assertEqual(word_editor.note["Example"], phrase_editor.note["Example"])
         self.assertNotIn('class="related-words"', word_editor.note["Example"])
+        self.assertNotIn("Як запам’ятати:", word_editor.note["Example"])
 
     @patch("addon.ai.explain_word._get_genai_client")
     def test_gemini_uses_the_matching_response_schema(self, get_client):
         generate_content = get_client.return_value.models.generate_content
         generate_content.side_effect = [
             Mock(text=json.dumps(WORD_CONTENT)),
-            Mock(text='{"synonyms":[]}'),
+            Mock(text=json.dumps(WORD_STUDY)),
             Mock(text=RESPONSE.model_dump_json()),
         ]
         generate = get_generator({"AI_PROVIDER": "gemini", "GENAI_API_KEY": "unused"})
         explain_word_with_ai("beauftragen", None, generate)
         explain_phrase_with_ai("einen Auftrag erteilen", generate)
-        word_fields, synonym_fields, phrase_fields = (
+        word_fields, study_fields, phrase_fields = (
             call.kwargs["config"].response_json_schema["properties"]
             for call in generate_content.call_args_list
         )
         self.assertIn("back_contrasts", word_fields)
-        self.assertNotIn("synonyms", word_fields)
-        self.assertEqual(set(synonym_fields), {"synonyms"})
+        self.assertFalse({"synonyms", "base_noun", "memory_hint"} & word_fields.keys())
+        self.assertEqual(set(study_fields), {"synonyms", "base_noun", "memory_hint"})
         self.assertIn("synonyms", phrase_fields)
         self.assertNotIn("back_contrasts", phrase_fields)

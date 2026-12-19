@@ -292,16 +292,18 @@ def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainResponse) 
         editor.note["Example"] += "</ul>"
 
     if isinstance(ai_response, ExplainWordResponse):
-        if base_noun := ai_response.base_noun:
-            noun = escape(f"{base_noun.article} {base_noun.noun}")
-            meaning = escape(base_noun.ukrainian_translation)
-            editor.note["Example"] += (
-                f'<div class="base-noun">{bold("Іменник в основі:")} {noun} — {meaning}</div>'
-            )
-        elif memory_hint := ai_response.memory_hint.strip():
-            editor.note["Example"] += (
-                f'<div class="memory-hint">{bold("Як запам’ятати:")} {escape(memory_hint)}</div>'
-            )
+        base_noun, memory_hint = ai_response.base_noun, ai_response.memory_hint.strip()
+        if base_noun or memory_hint:
+            editor.note["Example"] += f'<div class="memory-hint">{bold("Як запам’ятати:")}'
+            if base_noun:
+                noun = escape(f"{base_noun.article} {base_noun.noun}")
+                meaning = escape(base_noun.ukrainian_translation)
+                editor.note["Example"] += (
+                    f'<div class="base-noun">{bold("Іменник в основі:")} {noun} — {meaning}</div>'
+                )
+            if memory_hint:
+                editor.note["Example"] += f" {escape(memory_hint)}"
+            editor.note["Example"] += "</div>"
 
     # Add additional info.
     if ai_response.additional_info:

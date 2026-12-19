@@ -48,6 +48,15 @@ class BaseNoun(BaseModel):
     ukrainian_translation: str
 
 
+class MemoryAids(BaseModel):
+    memory_hint: str = Field(description="One useful Ukrainian mnemonic, or an empty string.")
+    base_noun: BaseNoun | None = Field(description="A noun the target verb derives from, or null.")
+
+
+class WordStudyResponse(SynonymResponse, MemoryAids):
+    pass
+
+
 class RelatedWord(BaseModel):
     word: str = Field(description="A useful German antonym or a nearby term, not a synonym.")
     relation: Literal["antonym", "comparison"]
@@ -65,11 +74,9 @@ class WordContent(CardContent):
         max_length=3,
         description="Plausible German answers to rule out, not a synonym list for study.",
     )
-    memory_hint: str = Field(default="", description="One useful mnemonic, if any.")
-    base_noun: BaseNoun | None = Field(default=None, description="A noun underlying the verb.")
 
 
-class ExplainWordResponse(WordContent, ExplainResponse):
+class ExplainWordResponse(WordContent, ExplainResponse, MemoryAids):
     pass
 
 
@@ -104,42 +111,55 @@ def explain_word_with_ai(
         if (contrast := raw.strip()) and not _reveals_spelling(word, contrast):
             contrasts.setdefault(contrast.lower(), contrast)
     response.back_contrasts = list(contrasts.values())
-    synonyms = _generate_word_synonyms(generate, word_input, response)
-    return ExplainWordResponse(**response.model_dump(), synonyms=synonyms)
+    study = _generate_word_study(generate, word_input, response)
+    return ExplainWordResponse(**response.model_dump(), **study.model_dump())
 
 
-def _generate_word_synonyms(
+def _generate_word_study(
     generate: Generate, word_input: Mapping[str, str], content: WordContent
-) -> list[Synonym]:
+) -> WordStudyResponse:
     required = {word.lower(): word for word in content.back_contrasts}
     related = [item.word for item in content.related_words]
     excluded = {word.strip().lower() for word in [word_input["word"], *related]}
     max_optional = 4
-    found: dict[str, Synonym] = {}
-    missing = list(required.values())
-    for attempt in range(2):
-        prompt = get_word_synonyms_prompt() % {
+
+    def make_prompt(missing: list[str], *, retry: bool = False) -> str:
+        memory_instructions = (
+            "Gib nur das Feld `synonyms` aus." if retry else get_word_memory_prompt()
+        )
+        return get_word_synonyms_prompt() % {
             **word_input,
             "ukrainian_translation": content.ukrainian_translation,
             "usage_examples": json.dumps(content.usage_examples, ensure_ascii=False),
             "related_words": json.dumps(related, ensure_ascii=False),
             "required_synonyms": json.dumps(missing, ensure_ascii=False),
-            "optional_count": 0 if attempt else max_optional,
+            "optional_count": 0 if retry else max_optional,
+            "memory_instructions": memory_instructions,
         }
-        result = _generate_response(generate, prompt, SynonymResponse)
-        for synonym in result.synonyms:
+
+    study = _generate_response(generate, make_prompt(list(required.values())), WordStudyResponse)
+    found: dict[str, Synonym] = {}
+
+    def collect(synonyms: list[Synonym], *, retry: bool = False) -> list[str]:
+        for synonym in synonyms:
             word, difference = synonym.word.strip(), synonym.difference.strip()
             key = word.lower()
-            if word and difference and (key in required or (not attempt and key not in excluded)):
+            if word and difference and (key in required or (not retry and key not in excluded)):
                 found.setdefault(key, Synonym(word=required.get(key, word), difference=difference))
-        missing = [word for key, word in required.items() if key not in found]
-        if not missing:
-            optional = [item for key, item in found.items() if key not in required]
-            return [*(found[key] for key in required), *optional[:max_optional]]
-    raise ValueError(
-        f"AI did not explain these Back synonyms: {', '.join(missing)}. "
-        "Try generating the card again."
-    )
+        return [word for key, word in required.items() if key not in found]
+
+    missing = collect(study.synonyms)
+    if missing:
+        retry = _generate_response(generate, make_prompt(missing, retry=True), SynonymResponse)
+        missing = collect(retry.synonyms, retry=True)
+    if missing:
+        raise ValueError(
+            f"AI did not explain these Back synonyms: {', '.join(missing)}. "
+            "Try generating the card again."
+        )
+    optional = [item for key, item in found.items() if key not in required]
+    study.synonyms = [*(found[key] for key in required), *optional[:max_optional]]
+    return study
 
 
 def _reveals_spelling(word: str, contrast: str) -> bool:
@@ -185,6 +205,11 @@ def get_explain_word_prompt() -> str:
 @cache
 def get_word_synonyms_prompt() -> str:
     return replace_promt_placeholder(load_prompt_template_from_file("word_synonyms.txt"))
+
+
+@cache
+def get_word_memory_prompt() -> str:
+    return load_prompt_template_from_file("word_memory.txt")
 
 
 @cache

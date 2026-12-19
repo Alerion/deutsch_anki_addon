@@ -133,7 +133,10 @@ class BackgroundGenerationTests(unittest.TestCase):
             patch.object(action.wiktionary, "get_audio_file_name_from_wikitext", return_value=None),
         ):
             generate = Mock(
-                side_effect=[CARD.model_dump_json(exclude={"synonyms"}), '{"synonyms":[]}']
+                side_effect=[
+                    CARD.model_dump_json(exclude={"synonyms"}),
+                    '{"synonyms":[],"base_noun":null,"memory_hint":""}',
+                ]
             )
             action._prepare_word("Aufzug", None, generate, stages.append)
         self.assertEqual(
