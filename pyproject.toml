@@ -17,7 +17,7 @@ addon = [
 ]
 dev = [
     "pre-commit~=4.4.0",
-    "ruff~=0.14.0",
+    "ruff~=0.17.8",
     "rust-just~=1.43.1",
     "ty>=1.5.0",
     "types-requests>=2.32.4.20250913",
@@ -25,16 +25,17 @@ dev = [
 
 [tool.ruff]
 line-length = 100
-extend-exclude = []
+extend-exclude = ["addon/dependencies", "*.ipynb"]
+force-exclude = true
 
 [tool.ruff.lint]
-# Add the `line-too-long` rule to the enforced rule set. By default, Ruff omits rules that
-# overlap with the use of a formatter, like Black, but we can override this behavior by
-# explicitly adding the rule.
-extend-select = ["E501", "RUF100", "I", "F401"]
-
-[tool.ruff.lint.pycodestyle]
-max-line-length = 120
+select = [
+    "E4", "E7", "E9", "F", # Core Python errors
+    "E501", "I", "UP",      # Line length, imports, and modern Python
+    "A", "B", "PLW1510",    # Shadowing and common bugs
+    "C4", "SIM", "RUF015",  # Unnecessary complexity
+    "RUF100",              # Stale noqa comments
+]
 
 [tool.ty.src]
 include = ["addon"]

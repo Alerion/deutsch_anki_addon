@@ -1,9 +1,13 @@
 set dotenv-load
 
 check-code:
-    uv run ruff format
-    uv run ruff check --fix
-    uv run ty check
+    uv run --locked ruff check
+    uv run --locked ruff format --check
+    uv run --locked ty check
+
+fix-code:
+    uv run --locked ruff check --fix
+    uv run --locked ruff format
 
 doctor:
     @echo "Checking ANKI_FOLDER..."

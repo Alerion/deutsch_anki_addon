@@ -12,5 +12,5 @@ def replace_promt_placeholder(prompt: str) -> str:
 
 def load_prompt_template_from_file(file_name: str) -> str:
     template_path = os.path.join(os.path.dirname(__file__), "prompts", file_name)
-    with open(template_path, "r", encoding="utf-8") as f:
+    with open(template_path, encoding="utf-8") as f:
         return f.read()

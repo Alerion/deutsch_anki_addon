@@ -45,7 +45,7 @@ def _default_command() -> list[str]:
         # Invoke the native launcher directly. Anki may not inherit a shell's PATH.
         launcher = Path.home() / ".pi" / "agent" / "bin" / "pi-launcher.js"
         if launcher.is_file():
-            node = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "nodejs" / "node.exe"
+            node = Path(os.environ.get("PROGRAMFILES", "C:/Program Files")) / "nodejs" / "node.exe"
             return [shutil.which("node.exe") or str(node), str(launcher)]
         return ["pi.exe"]
     return ["pi"]
@@ -81,6 +81,7 @@ def _generate(command: list[str], model: str, log_dir: Path | None, prompt: str)
                 args,
                 input=prompt,
                 capture_output=True,
+                check=False,
                 encoding="utf-8",
                 errors="replace",
                 timeout=TIMEOUT_SECONDS,

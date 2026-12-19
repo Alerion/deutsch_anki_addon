@@ -84,8 +84,13 @@ from the clipboard, are not rotated, and can be deleted at any time. Set
 
 Install pre-commit hooks:
 
-    uvx pre-commit install
+    uv run --locked python -m pre_commit install
 
-Format and check code:
+Apply safe lint fixes and format, then verify without changing files:
 
-    just check-code
+    uv run --locked just fix-code
+    uv run --locked just check-code
+
+The hooks and recipes use the same Ruff version from the lockfile. Ruff uses a
+100-character line limit for Python code; it skips scratch notebooks and bundled
+add-on dependencies.

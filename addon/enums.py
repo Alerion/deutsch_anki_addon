@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class SpeechPart(str, Enum):
+class SpeechPart(StrEnum):
     NOUN = "NOUN"
     VERB = "VERB"
     ADJECTIVE = "ADJECTIVE"
@@ -12,7 +12,7 @@ class SpeechPart(str, Enum):
     PLURAL = "PLURAL"
 
 
-class Gender(str, Enum):
+class Gender(StrEnum):
     MALE = "MALE"
     FEMALE = "FEMALE"
     NEUTRAL = "NEUTRAL"

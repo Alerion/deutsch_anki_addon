@@ -32,7 +32,7 @@ def find_word_page(word: str) -> Page | None:
     if not pages:
         return None
 
-    page_item = list(pages.values())[0]
+    page_item = next(iter(pages.values()))
     if "missing" in page_item:
         return None
 
