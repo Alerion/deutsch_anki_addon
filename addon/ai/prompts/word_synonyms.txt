@@ -1,0 +1,18 @@
+Ergänze die Synonymliste für eine Deutsch-Lernkarte für Erwachsene ab B1 in Hamburg. Die Liste steht auf der Seite nach der Antwort. Verwende heutiges Standarddeutsch, keine österreichischen, schweizerischen oder süddeutsch-bairischen Regionalvarianten.
+
+Eingabe:
+- Zielwort: {{word}}
+- Wortart: {{part_of_speech}}
+- Abgefragte Bedeutungen (Ukrainisch): {{ukrainian_translation}}
+- Beispiele: {{usage_examples}}
+- Bereits als verwandte Wörter erklärte Begriffe: {{related_words}}
+- Pflichtsynonyme: {{required_synonyms}}
+- Höchstzahl zusätzlicher Synonyme: {{optional_count}}
+
+Gib ein JSON-Objekt mit genau einem Feld aus: `{"synonyms":[{"word":"...","difference":"..."}]}`.
+
+- Nimm jedes Pflichtsynonym genau einmal und unverändert in `word` auf. Diese Wörter stehen bereits als Hinweise auf der Abfrageseite und müssen hier erklärt werden. Sie zählen nicht zur Höchstzahl zusätzlicher Synonyme.
+- Ergänze nur dann weitere Synonyme, wenn sie geläufig, für eine der abgefragten Bedeutungen hilfreich und von derselben Wortart sind. Die Höchstzahl kann auch 0 sein. Keine Wiederholungen, Antonyme, bloßen Themenassoziationen oder bereits als verwandte Wörter erklärten Begriffe. Seltene Wörter sind kein Füllmaterial.
+- Gib in `difference` kurz auf Ukrainisch an, was das Synonym in der gemeinten Lesart bedeutet und wie es sich direkt vom Zielwort unterscheidet. Nenne den konkreten Unterschied in Bedeutung, Register, typischer Situation, Wortverbindung oder Konstruktion. Beispiel für `angrenzend` im Vergleich zu `benachbart`: „angrenzend — суміжний, безпосередньо межує; benachbart може означати просто поруч.“ Wenn sie ohne relevanten Unterschied austauschbar sind, sage „взаємозамінні“ und nenne den Kontext. Erfinde keine Unterschiede.
+
+Antworte nur mit dem JSON-Objekt, ohne Markdown oder zusätzlichen Text.

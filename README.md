@@ -66,9 +66,12 @@ it to an argument array with absolute paths. For example, on Windows:
 ]
 ```
 
-Copy a word or phrase and press `F1` (`F12` in Edit Card). Pi runs with tools and
-session persistence disabled and has a 60-second timeout. If generation fails
-or Pi returns invalid JSON, the add-on leaves the card unchanged.
+Copy a word or phrase and press `F1` (`F12` in Edit Card). Word cards use one
+AI request for the card and a separate request for `Example` synonyms, including
+all `Back` hints. Missing hint explanations are requested once more. Phrase
+cards use one request. Pi runs with tools and session persistence disabled and
+has a 60-second timeout per request. If generation fails, the add-on leaves
+the card unchanged.
 
 To use Google instead, set `AI_PROVIDER` to `gemini` and provide `GENAI_API_KEY`.
 The add-on does not automatically fall back to Gemini.

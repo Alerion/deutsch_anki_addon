@@ -1,3 +1,4 @@
+import json
 from collections.abc import Callable, Mapping
 from difflib import SequenceMatcher
 from functools import cache, partial
@@ -12,6 +13,8 @@ from .prompt_utils import load_prompt_template_from_file, replace_promt_placehol
 
 GOOGLE_MODEL = "gemini-3-flash-preview"
 
+type Generate = Callable[[str, type[BaseModel]], str]
+
 
 class Synonym(BaseModel):
     word: str = Field(description="The synonym word.")
@@ -20,16 +23,23 @@ class Synonym(BaseModel):
     )
 
 
-class ExplainResponse(BaseModel):
+class CardContent(BaseModel):
     ukrainian_translation: str = Field(description="The Ukrainian translation of the word.")
     additional_context: str = Field(description="A usage note, not a definition or paraphrase.")
     usage_examples: list[str] = Field(
         description="A list of example sentences demonstrating the usage of the word."
     )
-    synonyms: list[Synonym] = Field(description="A list of synonyms for the word.")
     additional_info: list[str] = Field(
         description="Any additional relevant information about the word."
     )
+
+
+class SynonymResponse(BaseModel):
+    synonyms: list[Synonym] = Field(description="A list of synonyms for the target term.")
+
+
+class ExplainResponse(CardContent, SynonymResponse):
+    pass
 
 
 class BaseNoun(BaseModel):
@@ -44,7 +54,7 @@ class RelatedWord(BaseModel):
     explanation: str = Field(description="Ukrainian translation and, if needed, a short contrast.")
 
 
-class ExplainWordResponse(ExplainResponse):
+class WordContent(CardContent):
     related_words: list[RelatedWord] = Field(
         default_factory=list,
         max_length=2,
@@ -59,42 +69,77 @@ class ExplainWordResponse(ExplainResponse):
     base_noun: BaseNoun | None = Field(default=None, description="A noun underlying the verb.")
 
 
-def get_generator(
-    config: Mapping[str, object], *, for_phrase: bool = False
-) -> Callable[[str], str]:
+class ExplainWordResponse(WordContent, ExplainResponse):
+    pass
+
+
+def get_generator(config: Mapping[str, object]) -> Generate:
     provider = config.get("AI_PROVIDER", "pi")
     if provider == "pi":
-        return get_pi_generator(config)
+        generate = get_pi_generator(config)
+        return lambda prompt, _: generate(prompt)
     if provider == "gemini":
         api_key = config.get("GENAI_API_KEY")
         if not isinstance(api_key, str) or not api_key:
             raise ValueError("GenAI API key is not set in the add-on config.")
-        response_type = ExplainResponse if for_phrase else ExplainWordResponse
-        return partial(_generate_with_gemini, api_key, response_type)
+        return partial(_generate_with_gemini, api_key)
     raise ValueError('AI_PROVIDER must be "pi" or "gemini".')
 
 
-def explain_phrase_with_ai(phrase: str, generate: Callable[[str], str]) -> ExplainResponse:
+def explain_phrase_with_ai(phrase: str, generate: Generate) -> ExplainResponse:
     prompt = get_explain_phrase_prompt() % {"phrase": phrase}
-    return _validate_response(generate(prompt), ExplainResponse)
+    return _generate_response(generate, prompt, ExplainResponse)
 
 
 def explain_word_with_ai(
-    word: str, part_of_speech: SpeechPart | None, generate: Callable[[str], str]
+    word: str, part_of_speech: SpeechPart | None, generate: Generate
 ) -> ExplainWordResponse:
-    prompt = get_explain_word_prompt() % {
+    word_input = {
         "word": word,
         "part_of_speech": part_of_speech.value if part_of_speech else "undefined",
     }
-    response = _validate_response(generate(prompt), ExplainWordResponse)
-    response.back_contrasts = list(
-        dict.fromkeys(
-            contrast
-            for raw in response.back_contrasts
-            if (contrast := raw.strip()) and not _reveals_spelling(word, contrast)
-        )
+    response = _generate_response(generate, get_explain_word_prompt() % word_input, WordContent)
+    contrasts: dict[str, str] = {}
+    for raw in response.back_contrasts:
+        if (contrast := raw.strip()) and not _reveals_spelling(word, contrast):
+            contrasts.setdefault(contrast.lower(), contrast)
+    response.back_contrasts = list(contrasts.values())
+    synonyms = _generate_word_synonyms(generate, word_input, response)
+    return ExplainWordResponse(**response.model_dump(), synonyms=synonyms)
+
+
+def _generate_word_synonyms(
+    generate: Generate, word_input: Mapping[str, str], content: WordContent
+) -> list[Synonym]:
+    required = {word.lower(): word for word in content.back_contrasts}
+    related = [item.word for item in content.related_words]
+    excluded = {word.strip().lower() for word in [word_input["word"], *related]}
+    max_optional = 4
+    found: dict[str, Synonym] = {}
+    missing = list(required.values())
+    for attempt in range(2):
+        prompt = get_word_synonyms_prompt() % {
+            **word_input,
+            "ukrainian_translation": content.ukrainian_translation,
+            "usage_examples": json.dumps(content.usage_examples, ensure_ascii=False),
+            "related_words": json.dumps(related, ensure_ascii=False),
+            "required_synonyms": json.dumps(missing, ensure_ascii=False),
+            "optional_count": 0 if attempt else max_optional,
+        }
+        result = _generate_response(generate, prompt, SynonymResponse)
+        for synonym in result.synonyms:
+            word, difference = synonym.word.strip(), synonym.difference.strip()
+            key = word.lower()
+            if word and difference and (key in required or (not attempt and key not in excluded)):
+                found.setdefault(key, Synonym(word=required.get(key, word), difference=difference))
+        missing = [word for key, word in required.items() if key not in found]
+        if not missing:
+            optional = [item for key, item in found.items() if key not in required]
+            return [*(found[key] for key in required), *optional[:max_optional]]
+    raise ValueError(
+        f"AI did not explain these Back synonyms: {', '.join(missing)}. "
+        "Try generating the card again."
     )
-    return response
 
 
 def _reveals_spelling(word: str, contrast: str) -> bool:
@@ -109,7 +154,8 @@ def _reveals_spelling(word: str, contrast: str) -> bool:
     return similarity.ratio() >= 0.85 or shared * 3 >= 2 * max(len(target), len(candidate))
 
 
-def _validate_response[T: ExplainResponse](response: str, response_type: type[T]) -> T:
+def _generate_response[T: BaseModel](generate: Generate, prompt: str, response_type: type[T]) -> T:
+    response = generate(prompt, response_type)
     try:
         return response_type.model_validate_json(response)
     except ValidationError as exc:
@@ -118,7 +164,7 @@ def _validate_response[T: ExplainResponse](response: str, response_type: type[T]
         ) from exc
 
 
-def _generate_with_gemini(api_key: str, response_type: type[ExplainResponse], prompt: str) -> str:
+def _generate_with_gemini(api_key: str, prompt: str, response_type: type[BaseModel]) -> str:
     response = _get_genai_client(api_key).models.generate_content(
         model=GOOGLE_MODEL,
         config=genai.types.GenerateContentConfig(
@@ -134,6 +180,11 @@ def _generate_with_gemini(api_key: str, response_type: type[ExplainResponse], pr
 @cache
 def get_explain_word_prompt() -> str:
     return replace_promt_placeholder(load_prompt_template_from_file("explain_word.txt"))
+
+
+@cache
+def get_word_synonyms_prompt() -> str:
+    return replace_promt_placeholder(load_prompt_template_from_file("word_synonyms.txt"))
 
 
 @cache

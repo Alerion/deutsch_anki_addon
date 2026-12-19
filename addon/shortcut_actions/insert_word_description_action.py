@@ -17,6 +17,7 @@ from .. import wiktionary
 from ..ai.explain_word import (
     ExplainResponse,
     ExplainWordResponse,
+    Generate,
     explain_phrase_with_ai,
     explain_word_with_ai,
     get_generator,
@@ -70,7 +71,7 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
 
     is_phrase = len(text.split()) > 1
     try:
-        generate = get_generator(config, for_phrase=is_phrase)
+        generate = get_generator(config)
     except ValueError as exc:
         showWarning(str(exc), parent=editor.widget, textFormat="plain")
         return
@@ -160,7 +161,7 @@ def _insert_phrase_description(
 def _prepare_word(
     word: str,
     speech_part: SpeechPart | None,
-    generate: Callable[[str], str],
+    generate: Generate,
     report_stage: Callable[[str], None],
 ) -> tuple[ExplainWordResponse, WordDetails]:
     report_stage("Looking up the word in Wiktionary…")

@@ -26,7 +26,7 @@ class PiGeneratorTests(unittest.TestCase):
         )
         generate = get_generator({"PI_COMMAND": ["node", "launcher.js"], "PI_DEBUG_LOG": False})
 
-        self.assertEqual(generate("Das kommt darauf an"), CARD.model_dump_json())
+        self.assertEqual(generate("Das kommt darauf an", ExplainResponse), CARD.model_dump_json())
         args = run.call_args.args[0]
         self.assertEqual(args[:2], ["node", "launcher.js"])
         self.assertIn("--no-tools", args)
@@ -40,7 +40,7 @@ class PiGeneratorTests(unittest.TestCase):
         run.side_effect = subprocess.TimeoutExpired("pi", TIMEOUT_SECONDS)
         generate = get_generator({"PI_COMMAND": ["pi"], "PI_DEBUG_LOG": False})
         with self.assertRaisesRegex(RuntimeError, "Pi did not finish"):
-            generate("prompt")
+            generate("prompt", ExplainResponse)
 
     @patch("addon.ai.pi_backend.subprocess.run")
     def test_records_raw_reply_and_timeout_in_separate_files(self, run):
@@ -53,9 +53,9 @@ class PiGeneratorTests(unittest.TestCase):
             directory = Path(temp) / ".pi-debug"
             with patch("addon.ai.pi_backend._get_log_dir", return_value=directory):
                 generate = get_generator({"PI_COMMAND": ["pi"]})
-            self.assertEqual(generate("Wort: Aufzug\n"), reply)
+            self.assertEqual(generate("Wort: Aufzug\n", ExplainResponse), reply)
             with self.assertRaisesRegex(RuntimeError, "Pi did not finish"):
-                generate("Wort: fallen")
+                generate("Wort: fallen", ExplainResponse)
             paths = sorted(directory.glob("*.json"))
             self.assertEqual(len(paths), 2)
             self.assertRegex(paths[0].name, r"^\d{4}-\d{2}-\d{2}T")
@@ -84,7 +84,7 @@ class BackgroundGenerationTests(unittest.TestCase):
 
     def start_generation(self, output):
         with (
-            patch.object(action, "get_generator", return_value=lambda _: output),
+            patch.object(action, "get_generator", return_value=lambda *_: output),
             patch.object(action, "QueryOp") as query_op,
         ):
             action.insert_word_description(self.editor)
@@ -132,7 +132,10 @@ class BackgroundGenerationTests(unittest.TestCase):
             patch.object(action.wiktionary, "get_page_wikitext", return_value="entry"),
             patch.object(action.wiktionary, "get_audio_file_name_from_wikitext", return_value=None),
         ):
-            action._prepare_word("Aufzug", None, lambda _: CARD.model_dump_json(), stages.append)
+            generate = Mock(
+                side_effect=[CARD.model_dump_json(exclude={"synonyms"}), '{"synonyms":[]}']
+            )
+            action._prepare_word("Aufzug", None, generate, stages.append)
         self.assertEqual(
             stages,
             [
