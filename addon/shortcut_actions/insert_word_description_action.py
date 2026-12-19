@@ -20,8 +20,8 @@ from ..ai.explain_word import (
     Generate,
     explain_phrase_with_ai,
     explain_word_with_ai,
-    get_generator,
 )
+from ..ai.pi_backend import get_pi_generator
 from ..card_html import (
     GENDER_TO_TEXT,
     SPEECH_PART_TO_TEXT,
@@ -71,7 +71,7 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
 
     is_phrase = len(text.split()) > 1
     try:
-        generate = get_generator(config)
+        generate = get_pi_generator(config)
     except ValueError as exc:
         showWarning(str(exc), parent=editor.widget, textFormat="plain")
         return

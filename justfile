@@ -55,4 +55,4 @@ create-addon-symlink-windows:
     @python -c 'import os; addons = os.environ.get("ANKI_ADDONS_FOLDER") or os.path.join(os.environ["APPDATA"], "Anki2"); link = os.path.join(addons, "addons21", "deutsch_anki_addon"); target = os.path.join(os.getcwd(), "addon"); q = chr(34); print("mkdir " + q + os.path.dirname(link) + q + " 2>nul"); print("rmdir " + q + link + q + " 2>nul"); print("mklink /D " + q + link + q + " " + q + target + q)'
 
 install-dependencies-for-anki:
-    uv pip install --group addon --target ./addon/dependencies
+    uv pip install --exact --group addon --target ./addon/dependencies

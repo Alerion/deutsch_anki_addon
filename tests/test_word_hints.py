@@ -8,7 +8,6 @@ from addon.ai.explain_word import (
     ExplainResponse,
     explain_phrase_with_ai,
     explain_word_with_ai,
-    get_generator,
 )
 from addon.enums import SpeechPart
 from addon.shortcut_actions import insert_word_description_action as action
@@ -240,24 +239,3 @@ class WordHintTests(unittest.TestCase):
         self.assertEqual(word_editor.note["Example"], phrase_editor.note["Example"])
         self.assertNotIn('class="related-words"', word_editor.note["Example"])
         self.assertNotIn("Як запам’ятати:", word_editor.note["Example"])
-
-    @patch("addon.ai.explain_word._get_genai_client")
-    def test_gemini_uses_the_matching_response_schema(self, get_client):
-        generate_content = get_client.return_value.models.generate_content
-        generate_content.side_effect = [
-            Mock(text=json.dumps(WORD_CONTENT)),
-            Mock(text=json.dumps(WORD_STUDY)),
-            Mock(text=RESPONSE.model_dump_json()),
-        ]
-        generate = get_generator({"AI_PROVIDER": "gemini", "GENAI_API_KEY": "unused"})
-        explain_word_with_ai("beauftragen", None, generate)
-        explain_phrase_with_ai("einen Auftrag erteilen", generate)
-        word_fields, study_fields, phrase_fields = (
-            call.kwargs["config"].response_json_schema["properties"]
-            for call in generate_content.call_args_list
-        )
-        self.assertIn("back_contrasts", word_fields)
-        self.assertFalse({"synonyms", "base_noun", "memory_hint"} & word_fields.keys())
-        self.assertEqual(set(study_fields), {"synonyms", "base_noun", "memory_hint"})
-        self.assertIn("synonyms", phrase_fields)
-        self.assertNotIn("back_contrasts", phrase_fields)

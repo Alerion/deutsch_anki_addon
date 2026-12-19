@@ -50,11 +50,11 @@ Edit addon config in Anki UI: Tools -> Add-ons -> deutsch_anki_addon -> Config
 
 ### Card generation with Pi
 
-The default `AI_PROVIDER` is `pi`. Install Pi and sign in to your ChatGPT account
+Install Pi and sign in to your ChatGPT account
 with `pi auth login openai-codex` (or `/login openai-codex` inside Pi). Run
 `pi --list-models openai-codex` to find available models. The default `PI_MODEL`
-is `openai-codex/gpt-5.6-luna`. Requests use your plan's Codex allowance, not a
-Google or OpenAI API key.
+is `openai-codex/gpt-5.6-luna`. Requests use your plan's Codex allowance, not an
+OpenAI API key.
 
 Leave `PI_COMMAND` as `[]` for automatic detection. If Anki can't start Pi, set
 it to an argument array with absolute paths. For example, on Windows:
@@ -72,9 +72,6 @@ Missing explanations for `Back` hints are requested once more. Phrase
 cards use one request. Pi runs with tools and session persistence disabled and
 has a 60-second timeout per request. If generation fails, the add-on leaves
 the card unchanged.
-
-To use Google instead, set `AI_PROVIDER` to `gemini` and provide `GENAI_API_KEY`.
-The add-on does not automatically fall back to Gemini.
 
 When Anki loads the add-on from this Git checkout, Pi requests are logged locally
 in the ignored `.pi-debug/` directory. Each UTC-dated JSON file contains the full

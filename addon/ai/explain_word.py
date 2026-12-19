@@ -1,19 +1,15 @@
 import json
 from collections.abc import Callable, Mapping
 from difflib import SequenceMatcher
-from functools import cache, partial
+from functools import cache
 from typing import Literal
 
-from google import genai
 from pydantic import BaseModel, Field, ValidationError
 
 from ..enums import SpeechPart
-from .pi_backend import get_pi_generator
 from .prompt_utils import load_prompt_template_from_file, replace_promt_placeholder
 
-GOOGLE_MODEL = "gemini-3-flash-preview"
-
-type Generate = Callable[[str, type[BaseModel]], str]
+type Generate = Callable[[str], str]
 
 
 class Synonym(BaseModel):
@@ -78,19 +74,6 @@ class WordContent(CardContent):
 
 class ExplainWordResponse(WordContent, ExplainResponse, MemoryAids):
     pass
-
-
-def get_generator(config: Mapping[str, object]) -> Generate:
-    provider = config.get("AI_PROVIDER", "pi")
-    if provider == "pi":
-        generate = get_pi_generator(config)
-        return lambda prompt, _: generate(prompt)
-    if provider == "gemini":
-        api_key = config.get("GENAI_API_KEY")
-        if not isinstance(api_key, str) or not api_key:
-            raise ValueError("GenAI API key is not set in the add-on config.")
-        return partial(_generate_with_gemini, api_key)
-    raise ValueError('AI_PROVIDER must be "pi" or "gemini".')
 
 
 def explain_phrase_with_ai(phrase: str, generate: Generate) -> ExplainResponse:
@@ -175,26 +158,13 @@ def _reveals_spelling(word: str, contrast: str) -> bool:
 
 
 def _generate_response[T: BaseModel](generate: Generate, prompt: str, response_type: type[T]) -> T:
-    response = generate(prompt, response_type)
+    response = generate(prompt)
     try:
         return response_type.model_validate_json(response)
     except ValidationError as exc:
         raise ValueError(
             "AI did not return valid card JSON. Try generating the card again."
         ) from exc
-
-
-def _generate_with_gemini(api_key: str, prompt: str, response_type: type[BaseModel]) -> str:
-    response = _get_genai_client(api_key).models.generate_content(
-        model=GOOGLE_MODEL,
-        config=genai.types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_json_schema=response_type.model_json_schema(),
-            temperature=0.7,
-        ),
-        contents=prompt,
-    )
-    return response.text or ""
 
 
 @cache
@@ -215,8 +185,3 @@ def get_word_memory_prompt() -> str:
 @cache
 def get_explain_phrase_prompt() -> str:
     return replace_promt_placeholder(load_prompt_template_from_file("explain_phrase.txt"))
-
-
-@cache
-def _get_genai_client(api_key: str) -> genai.Client:
-    return genai.Client(api_key=api_key)
