@@ -61,8 +61,11 @@ def insert_audio_from_wikitext(
 def insert_downloaded_audio(
     editor: aqt.editor.Editor, audio_file_name: str, audio_data: bytes, *, prefix: str = ""
 ) -> None:
+    web = editor.web
+    if web is None:
+        return
     stored_audio_file_name = editor.mw.col.media.write_data(audio_file_name, audio_data)
     sound_tag = f"[sound:{stored_audio_file_name}]"
     if prefix:
         sound_tag = f"{prefix} {sound_tag}"
-    editor.web.eval(f"setFormat('inserthtml', {json.dumps(sound_tag)});")
+    web.eval(f"setFormat('inserthtml', {json.dumps(sound_tag)});")

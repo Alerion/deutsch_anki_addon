@@ -141,6 +141,9 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
 def _insert_phrase_description(
     editor: aqt.editor.Editor, phrase: str, ai_response: ExplainResponse
 ) -> None:
+    web = editor.web
+    if web is None:
+        return
     assert editor.note is not None
     editor.note["Front"] = ""
     editor.note["Example"] = ""
@@ -155,7 +158,7 @@ def _insert_phrase_description(
 
     # Insert phrase
     html = f"<h2>{escape(phrase)}</h2>"
-    editor.web.eval(f"setFormat('insertHTML', {json.dumps(html)})")
+    web.eval(f"setFormat('insertHTML', {json.dumps(html)})")
 
 
 def _prepare_word(
@@ -190,6 +193,9 @@ def _prepare_word(
 def _insert_word_description(
     editor: aqt.editor.Editor, word: str, ai_response: ExplainResponse, details: WordDetails
 ) -> None:
+    web = editor.web
+    if web is None:
+        return
     assert editor.note is not None
     wikitext = details.wikitext
     speech_part = details.speech_part
@@ -249,7 +255,7 @@ def _insert_word_description(
 
     ipa = escape(wiktionary.get_ipa_from_wikitext(wikitext) or "")
     html = f"<h2>{article_text}{escape(word)}</h2>[{ipa}]"
-    editor.web.eval(f"setFormat('insertHTML', {json.dumps(html)})")
+    web.eval(f"setFormat('insertHTML', {json.dumps(html)})")
 
     if details.audio is None:
         showInfo(f"Audio file was not available for: {word}")

@@ -17,10 +17,10 @@ addon = [
     "requests~=2.31.0",
 ]
 dev = [
-    "mypy~=1.19.0",
     "pre-commit~=4.4.0",
     "ruff~=0.14.0",
     "rust-just~=1.43.1",
+    "ty>=1.5.0",
     "types-requests>=2.32.4.20250913",
 ]
 
@@ -37,18 +37,6 @@ extend-select = ["E501", "RUF100", "I", "F401"]
 [tool.ruff.lint.pycodestyle]
 max-line-length = 120
 
-[tool.mypy]
-packages = ["addon"]
-exclude = [
-    "addon/dependencies/",
-]
-plugins = ["pydantic.mypy"]
-
-python_version = "3.13"
-# mypy_path = "mypy_stubs"
-strict = true
-warn_return_any = true
-warn_unused_configs = true
-enable_error_code = [
-    "truthy-bool",
-]
+[tool.ty.src]
+include = ["addon"]
+exclude = ["addon/dependencies"]

@@ -6,8 +6,8 @@ https://developer.mozilla.org/en-US/docs/Web/API/document/execCommand
 
 import os.path
 import sys
+from collections.abc import Callable
 from functools import partial
-from typing import Any, Callable
 
 # Inject external dependencies.
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "./dependencies"))
@@ -31,51 +31,58 @@ from .shortcut_actions.insert_word_description_action import insert_word_descrip
 
 
 def change_color(editor: aqt.editor.Editor, color: str, bold: bool = False) -> None:
-    editor.web.eval("setFormat('removeFormat')")
+    web = editor.web
+    if web is None:
+        return
+    web.eval("setFormat('removeFormat')")
     if bold:
-        editor.web.eval("setFormat('bold')")
+        web.eval("setFormat('bold')")
 
-    editor.web.eval(f"setFormat('forecolor', '{color}')")
+    web.eval(f"setFormat('forecolor', '{color}')")
+
+
+def _insert_html(editor: aqt.editor.Editor, html: str) -> None:
+    if (web := editor.web) is not None:
+        web.eval(f"setFormat('insertHTML', '{html}')")
 
 
 def insert_template(editor: aqt.editor.Editor) -> None:
-    html = "<h2>word</h2>[ipa]"
-    editor.web.eval(f"setFormat('insertHTML', '{html}')")
+    _insert_html(editor, "<h2>word</h2>[ipa]")
 
 
 def insert_der(editor: aqt.editor.Editor) -> None:
-    editor.web.eval(f"setFormat('insertHTML', '{DER_TEXT}')")
+    _insert_html(editor, DER_TEXT)
 
 
 def insert_die(editor: aqt.editor.Editor) -> None:
-    editor.web.eval(f"setFormat('insertHTML', '{DIE_TEXT}')")
+    _insert_html(editor, DIE_TEXT)
 
 
 def insert_das(editor: aqt.editor.Editor) -> None:
-    editor.web.eval(f"setFormat('insertHTML', '{DAS_TEXT}')")
+    _insert_html(editor, DAS_TEXT)
 
 
 def insert_noun(editor: aqt.editor.Editor) -> None:
-    editor.web.eval(f"setFormat('insertHTML', '{NOUN_TEXT}')")
+    _insert_html(editor, NOUN_TEXT)
 
 
 def insert_verb(editor: aqt.editor.Editor) -> None:
-    editor.web.eval(f"setFormat('insertHTML', '{VERB_TEXT}')")
+    _insert_html(editor, VERB_TEXT)
 
 
 def insert_adjective(editor: aqt.editor.Editor) -> None:
-    editor.web.eval(f"setFormat('insertHTML', '{ADJECTIVE_TEXT}')")
+    _insert_html(editor, ADJECTIVE_TEXT)
 
 
 def insert_adverb(editor: aqt.editor.Editor) -> None:
-    editor.web.eval(f"setFormat('insertHTML', '{ADVERB_TEXT}')")
+    _insert_html(editor, ADVERB_TEXT)
 
 
 def insert_pronoun(editor: aqt.editor.Editor) -> None:
-    editor.web.eval(f"setFormat('insertHTML', '{PRONOMEN_TEXT}')")
+    _insert_html(editor, PRONOMEN_TEXT)
 
 
-type ShortcutCallback = Callable[[Any], None]
+type ShortcutCallback = Callable[[], None]
 
 
 def add_shortcuts(shortcuts: list[tuple[str, ShortcutCallback]], editor: aqt.editor.Editor) -> None:
