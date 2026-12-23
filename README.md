@@ -68,8 +68,9 @@ it to an argument array with absolute paths. For example, on Windows:
 
 Copy a word or phrase and press `F1` (`F12` in Edit Card). Word cards use one
 AI request for the card and a second one for `Example` synonyms and memory aids.
-Missing explanations for `Back` hints are requested once more. Phrase
-cards use one request. Pi runs with tools and session persistence disabled and
+Phrase cards normally use one request. If the translation or examples are missing,
+the add-on retries the main request once. Missing explanations for `Back` hints
+are requested once more. Pi runs with tools and session persistence disabled and
 has a 60-second timeout per request. If generation fails, the add-on leaves
 the card unchanged.
 

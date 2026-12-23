@@ -78,7 +78,7 @@ class ExplainWordResponse(WordContent, ExplainResponse, MemoryAids):
 
 def explain_phrase_with_ai(phrase: str, generate: Generate) -> ExplainResponse:
     prompt = get_explain_phrase_prompt() % {"phrase": phrase}
-    return _generate_response(generate, prompt, ExplainResponse)
+    return _generate_card_content(generate, prompt, ExplainResponse)
 
 
 def explain_word_with_ai(
@@ -88,7 +88,7 @@ def explain_word_with_ai(
         "word": word,
         "part_of_speech": part_of_speech.value if part_of_speech else "undefined",
     }
-    response = _generate_response(generate, get_explain_word_prompt() % word_input, WordContent)
+    response = _generate_card_content(generate, get_explain_word_prompt() % word_input, WordContent)
     contrasts: dict[str, str] = {}
     for raw in response.back_contrasts:
         if (contrast := raw.strip()) and not _reveals_spelling(word, contrast):
@@ -155,6 +155,28 @@ def _reveals_spelling(word: str, contrast: str) -> bool:
     shared = similarity.find_longest_match().size
     # Catch obvious near-copies (e.g. aufschieben/verschieben), not semantic similarity.
     return similarity.ratio() >= 0.85 or shared * 3 >= 2 * max(len(target), len(candidate))
+
+
+def _generate_card_content[T: CardContent](
+    generate: Generate, prompt: str, response_type: type[T]
+) -> T:
+    retry_prompt = (
+        prompt.rstrip()
+        + "\n\nDie vorige Antwort war unvollständig. Erstelle das gesamte JSON-Objekt erneut "
+        "für die obige Eingabe. Übersetzung und Beispielsätze dürfen nicht leer sein."
+    )
+    for attempt in (prompt, retry_prompt):
+        response = _generate_response(generate, attempt, response_type)
+        if (
+            response.ukrainian_translation.strip()
+            and response.usage_examples
+            and all(example.strip() for example in response.usage_examples)
+        ):
+            return response
+    raise ValueError(
+        "AI returned an incomplete card: translation or example sentences are missing. "
+        "Try generating the card again."
+    )
 
 
 def _generate_response[T: BaseModel](generate: Generate, prompt: str, response_type: type[T]) -> T:

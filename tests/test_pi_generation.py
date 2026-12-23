@@ -103,6 +103,18 @@ class BackgroundGenerationTests(unittest.TestCase):
         self.status.deleteLater.assert_called_once()
         insert.assert_not_called()
 
+    @patch.object(action, "showWarning")
+    @patch.object(action, "_insert_phrase_description")
+    def test_incomplete_card_does_not_apply_to_note(self, insert, warn):
+        empty = CARD.model_copy(update={"ukrainian_translation": "", "usage_examples": []})
+        callbacks, op = self.start_generation(empty.model_dump_json())
+        with self.assertRaisesRegex(ValueError, "incomplete card") as error:
+            callbacks["op"](None)
+        op.failure.call_args.args[0](error.exception)
+        self.assertEqual(self.editor.note.fields, ["original"])
+        warn.assert_called_once()
+        insert.assert_not_called()
+
     @patch.object(action, "showInfo")
     @patch.object(action, "_insert_phrase_description")
     def test_result_is_discarded_after_user_edits_note(self, insert, info):

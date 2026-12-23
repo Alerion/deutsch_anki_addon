@@ -32,6 +32,41 @@ def word_generator(content, synonyms=None, *synonym_retries, **memory_aids):
 
 
 class WordHintTests(unittest.TestCase):
+    def test_retries_empty_erforderlich_content_before_requesting_synonyms(self):
+        empty = WORD_CONTENT | {
+            "ukrainian_translation": "",
+            "usage_examples": [],
+            "additional_info": [],
+        }
+        examples = [
+            "Für die Anmeldung ist ein gültiger Ausweis erforderlich.",
+            "Die erforderlichen Unterlagen können Sie online hochladen.",
+            "Eine vorherige Anmeldung ist nicht erforderlich.",
+        ]
+        complete = empty | {"ukrainian_translation": "необхідний", "usage_examples": examples}
+        generate = Mock(
+            side_effect=[json.dumps(empty), json.dumps(complete), json.dumps(WORD_STUDY)]
+        )
+
+        word = explain_word_with_ai("erforderlich", SpeechPart.ADJECTIVE, generate)
+
+        self.assertIn("необхідний", action._generate_back(word))
+        self.assertEqual(word.usage_examples, examples)
+        first, retry, study = [call.args[0] for call in generate.call_args_list]
+        self.assertTrue(first.rstrip().endswith("- Wort: erforderlich\n- Wortart: ADJECTIVE"))
+        self.assertTrue(retry.startswith(first.rstrip()))
+        self.assertIn("Antwort war unvollständig", retry)
+        self.assertIn("необхідний", study)
+        self.assertIn(examples[0], study)
+
+    def test_rejects_missing_translation_or_examples_after_one_retry(self):
+        for fields in ({"ukrainian_translation": " \t"}, {"usage_examples": [" "]}):
+            with self.subTest(fields=fields):
+                generate = Mock(return_value=json.dumps(WORD_CONTENT | fields))
+                with self.assertRaisesRegex(ValueError, "incomplete card"):
+                    explain_word_with_ai("beauftragen", SpeechPart.VERB, generate)
+                self.assertEqual(generate.call_count, 2)
+
     def test_renders_only_recall_hints_on_back(self):
         output = WORD_CONTENT | {
             "ukrainian_translation": "доручити (офіційно), уповноважити",

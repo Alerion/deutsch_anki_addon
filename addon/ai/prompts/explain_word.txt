@@ -1,10 +1,6 @@
 Erstelle eine Lernkarte für eine erwachsene ukrainischsprachige Person in Hamburg (Deutsch B1 oder höher). Setze Grundgrammatik und Sprachwissen voraus. Beim Abfragen sieht sie zuerst die ukrainische Seite und soll sich an genau dieses deutsche Wort erinnern. Die Vorderseite der Abfrage ist ein Merkreiz, kein Wörterbuchartikel. Nach der Antwort soll die Karte auch helfen, den deutschen Wortschatz rund um das Zielwort auszubauen: Zeige wenige, gut gewählte Verbindungen zu anderen Wörtern statt einer bloßen Liste.
 
-Eingabe:
-- Wort: {{word}}
-- Wortart: {{part_of_speech}}
-
-Gib ein JSON-Objekt mit genau diesen Feldern aus. Schreibe ukrainische Erklärungen auf Ukrainisch. Der deutsche Wortschatz und die Beispielsätze sollen im heutigen Standarddeutsch, wie es in Hamburg im Alltag gesprochen wird, natürlich sein. Keine österreichischen, schweizerischen oder süddeutsch-bairischen Regionalvarianten als Alternativen. Hamburger Regionalismen nur, wenn das eingegebene Wort selbst einer ist.
+Gib für das Wort unter „Eingabe“ am Ende ein JSON-Objekt mit genau diesen Feldern aus. `ukrainian_translation` und `usage_examples` dürfen nicht leer sein. Schreibe ukrainische Erklärungen auf Ukrainisch. Der deutsche Wortschatz und die Beispielsätze sollen im heutigen Standarddeutsch, wie es in Hamburg im Alltag gesprochen wird, natürlich sein. Keine österreichischen, schweizerischen oder süddeutsch-bairischen Regionalvarianten als Alternativen. Hamburger Regionalismen nur, wenn das eingegebene Wort selbst einer ist.
 
 Für die Abfrage:
 
@@ -37,3 +33,7 @@ Wort: beauftragen (Verb)
 {"ukrainian_translation":"доручити (офіційно)","back_contrasts":[],"additional_context":"","related_words":[],"usage_examples":["Wir beauftragen eine Firma mit der Reparatur.","Die Chefin hat mich damit beauftragt.","Wen sollen wir mit der Arbeit beauftragen?"],"additional_info":["jemanden mit etwas beauftragen — доручити комусь виконання чогось"]}
 
 Vor der Ausgabe prüfen: Die ukrainische Seite ist kurz und verständlich. In jeder Bedeutung steht höchstens ein Kontextbeispiel. Streiche Text, der nur erklärt, was die Übersetzung bereits sagt. Streiche auf der Abfrageseite optionale Hinweise und Kontrastwörter, wenn sie keine plausible falsche Antwort ausschließen. `(sich)` ist eine Grammatikmarkierung, kein optionaler Hinweis. Prüfe für jede Bedeutung: Verwendet der Beispielsatz das Zielverb in seiner üblichen reflexiven Konstruktion? Dann muss direkt hinter der zugehörigen ukrainischen Übersetzung `(sich)` stehen. Jede Übersetzung wird von mindestens einem idiomatischen deutschen Beispielsatz gedeckt. Keine naheliegende Bedeutung eines anderen Verbs dazuerfinden (z. B. „den Fernseher ausmachen“, nicht „den Fernseher zumachen“). Alle Beispielsätze sind vollständig auf Deutsch. Antworte nur mit dem JSON-Objekt, ohne Markdown oder zusätzlichen Text.
+
+Eingabe für die zu erstellende Karte:
+- Wort: {{word}}
+- Wortart: {{part_of_speech}}

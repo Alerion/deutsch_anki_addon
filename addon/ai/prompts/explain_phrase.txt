@@ -2,10 +2,7 @@ Du bist ein Experte für Deutsch als Fremdsprache. Deine Aufgabe ist es, struktu
 
 Der Benutzer lernt Deutsch auf dem Niveau A2-B1. Die Muttersprache ist Ukrainisch.
 
-Eingabe:
-- Ausdruck: {{phrase}}
-
-Generiere ein JSON-Objekt mit folgenden Feldern:
+Generiere für den Ausdruck unter „Eingabe“ am Ende ein JSON-Objekt mit folgenden Feldern. `ukrainian_translation` und `usage_examples` dürfen nicht leer sein.
 
 1. "ukrainian_translation": Übersetzung ins Ukrainische. Mehrere Bedeutungen durch Komma trennen (häufigste zuerst). Sei kurz — seltene Bedeutungen weglassen.
    Klammern NUR verwenden wenn:
@@ -66,3 +63,6 @@ Eingabe:
 
 Ausgabe:
 {"ukrainian_translation":"йдеться про, мова йде про","additional_context":"дуже поширене","usage_examples":["In dem Film geht es um eine Liebesgeschichte.","Worum geht es in der Besprechung?","Es geht nicht um Geld, sondern um Respekt.","Es geht um deine Zukunft!"],"synonyms":[{"word":"es handelt sich um","difference":"формальніше, частіше в офіційних текстах"},{"word":"es dreht sich um","difference":"наголошує, що це центральна тема"},{"word":"es betrifft","difference":"формальне, 'це стосується'"}],"additional_info":["Worum geht es? — Про що йдеться? (дуже часте питання)","es geht um Leben und Tod — йдеться про життя і смерть"]}
+
+Eingabe für die zu erstellende Karte:
+- Ausdruck: {{phrase}}
