@@ -12,7 +12,7 @@
 - ``F8`` - insert "ADJECTIVE".
 - ``F9`` - insert "ADVERB".
 - ``F10`` - insert "PRONOUN".
-- ``Alt+F1`` - insert audio for copied word.
+- ``Alt+F1`` - append pronunciation audio for the copied word to the end of `Front`.
 
 ## Install
 

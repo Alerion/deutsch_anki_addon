@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 from addon.ai.explain_word import ExplainResponse
 from addon.ai.pi_backend import TIMEOUT_SECONDS, get_pi_generator
+from addon.shortcut_actions import editor_fields, insert_audio_action
 from addon.shortcut_actions import insert_word_description_action as action
 
 CARD = ExplainResponse(
@@ -67,6 +68,81 @@ class PiGeneratorTests(unittest.TestCase):
             self.assertEqual(timeout["response"], "частково")
             self.assertIsNone(timeout["exit_code"])
             self.assertIn("Pi did not finish", timeout["error"])
+
+
+class FrontFieldTests(unittest.TestCase):
+    def setUp(self):
+        self.editor = Mock(addMode=True)
+        self.editor.note = {"Front": "", "Back": "", "Example": "", "Info": ""}
+        self.media = self.editor.mw.col.media
+        self.media.write_data.return_value = "De-schwingen-renamed.ogg"
+        self.update_note = self.enterContext(patch.object(editor_fields, "update_note"))
+
+    def test_generated_word_has_audio_after_word_and_ipa_before_reload(self):
+        details = action.WordDetails(
+            page=action.wiktionary.Page(1, "https://example.com/schwingen"),
+            wikitext="entry",
+            speech_part=None,
+            audio=("De-schwingen.ogg", b"audio"),
+        )
+        expected = "<h2>schwingen</h2>[ˈʃvɪŋən]<br>[sound:De-schwingen-renamed.ogg]"
+        self.editor.loadNoteKeepingFocus.side_effect = lambda: self.assertEqual(
+            self.editor.note["Front"], expected
+        )
+        with patch.object(action.wiktionary, "get_ipa_from_wikitext", return_value="ˈʃvɪŋən"):
+            action._insert_word_description(self.editor, "schwingen", CARD, details)
+
+        self.media.write_data.assert_called_once_with("De-schwingen.ogg", b"audio")
+        self.editor.loadNoteKeepingFocus.assert_called_once_with()
+        self.editor.web.eval.assert_not_called()
+        self.update_note.assert_not_called()
+
+    def start_audio_insert(self):
+        self.editor.mw.app.clipboard.return_value.text.return_value = "schwingen"
+        with (
+            patch.object(action.wiktionary, "find_word_page", return_value=Mock(page_id=1)),
+            patch.object(action.wiktionary, "get_page_wikitext", return_value="entry"),
+            patch.object(
+                action.wiktionary,
+                "get_audio_file_name_from_wikitext",
+                return_value="De-schwingen.ogg",
+            ),
+            patch.object(action.wiktionary, "get_file_url", return_value="https://example.com"),
+            patch.object(action.wiktionary, "download_audio_file", return_value=b"audio"),
+        ):
+            insert_audio_action.insert_audio(self.editor)
+        return self.editor.call_after_note_saved.call_args.args[0]
+
+    def test_audio_shortcut_appends_after_pending_front_edit_and_persists(self):
+        self.editor.addMode = False
+        self.editor.note["Back"] = "untouched"
+        callback = self.start_audio_insert()
+        self.media.write_data.assert_not_called()
+        self.editor.note["Front"] = "<h2>schwingen</h2>[ˈʃvɪŋən]"
+        callback()
+
+        self.assertEqual(
+            self.editor.note["Front"],
+            "<h2>schwingen</h2>[ˈʃvɪŋən]<br>[sound:De-schwingen-renamed.ogg]",
+        )
+        self.assertEqual(self.editor.note["Back"], "untouched")
+        self.update_note.assert_called_once_with(parent=self.editor.widget, note=self.editor.note)
+        self.update_note.return_value.run_in_background.assert_called_once_with(
+            initiator=self.editor
+        )
+        self.editor.loadNoteKeepingFocus.assert_called_once_with()
+        self.editor.web.eval.assert_not_called()
+
+    def test_audio_shortcut_does_not_modify_a_different_note(self):
+        callback = self.start_audio_insert()
+        original_note = self.editor.note
+        self.editor.note = original_note.copy()
+        callback()
+
+        self.assertEqual(self.editor.note["Front"], "")
+        self.assertEqual(original_note["Front"], "")
+        self.media.write_data.assert_not_called()
+        self.editor.loadNoteKeepingFocus.assert_not_called()
 
 
 class BackgroundGenerationTests(unittest.TestCase):

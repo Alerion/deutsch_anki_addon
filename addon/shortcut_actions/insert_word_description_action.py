@@ -1,4 +1,3 @@
-import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -30,7 +29,8 @@ from ..card_html import (
     italic,
 )
 from ..enums import SpeechPart
-from .insert_audio_action import insert_downloaded_audio
+from .editor_fields import apply_field_changes
+from .insert_audio_action import store_audio
 
 _generating: WeakSet[aqt.editor.Editor] = WeakSet()
 
@@ -141,11 +141,10 @@ def insert_word_description(editor: aqt.editor.Editor) -> None:
 def _insert_phrase_description(
     editor: aqt.editor.Editor, phrase: str, ai_response: ExplainResponse
 ) -> None:
-    web = editor.web
-    if web is None:
+    if editor.web is None:
         return
     assert editor.note is not None
-    editor.note["Front"] = ""
+    editor.note["Front"] = f"<h2>{escape(phrase)}</h2>"
     editor.note["Example"] = ""
 
     # Add translation.
@@ -154,11 +153,7 @@ def _insert_phrase_description(
     # Build Example field.
     _append_ai_details(editor, ai_response)
 
-    editor.set_note(editor.note)
-
-    # Insert phrase
-    html = f"<h2>{escape(phrase)}</h2>"
-    web.eval(f"setFormat('insertHTML', {json.dumps(html)})")
+    apply_field_changes(editor, editor.note)
 
 
 def _prepare_word(
@@ -193,16 +188,15 @@ def _prepare_word(
 def _insert_word_description(
     editor: aqt.editor.Editor, word: str, ai_response: ExplainResponse, details: WordDetails
 ) -> None:
-    web = editor.web
-    if web is None:
+    if editor.web is None:
         return
     assert editor.note is not None
+    sound_tag = store_audio(editor, *details.audio) if details.audio is not None else None
     wikitext = details.wikitext
     speech_part = details.speech_part
     if speech_part in SPEECH_PART_TO_TEXT and not get_speech_part_from_text(editor.note["Info"]):
         editor.note["Info"] = SPEECH_PART_TO_TEXT[speech_part]
 
-    editor.note["Front"] = ""
     editor.note["Example"] = ""
 
     # Add translation.
@@ -251,16 +245,14 @@ def _insert_word_description(
     page_url = escape(details.page.full_url)
     editor.note["Example"] += f'<div><br></div><a href="{page_url}">{page_url}</a>'
 
-    editor.set_note(editor.note)
-
     ipa = escape(wiktionary.get_ipa_from_wikitext(wikitext) or "")
-    html = f"<h2>{article_text}{escape(word)}</h2>[{ipa}]"
-    web.eval(f"setFormat('insertHTML', {json.dumps(html)})")
+    editor.note["Front"] = f"<h2>{article_text}{escape(word)}</h2>[{ipa}]"
+    if sound_tag is not None:
+        editor.note["Front"] += f"<br>{sound_tag}"
+    apply_field_changes(editor, editor.note)
 
-    if details.audio is None:
+    if sound_tag is None:
         showInfo(f"Audio file was not available for: {word}")
-        return
-    insert_downloaded_audio(editor, *details.audio, prefix="<br>")
 
 
 def _append_ai_details(editor: aqt.editor.Editor, ai_response: ExplainResponse) -> None:
